@@ -349,16 +349,19 @@ export function faceSVG(look = {}) {
 // ---- Item silhouettes for wishlist placeholders ----------------------------
 
 export const ITEM_CATEGORIES = [
-  ['clothes', 'Clothes'], ['lingerie', 'Lingerie'], ['bags', 'Bags'], ['shoes', 'Shoes'], ['accessories', 'Accessories'], ['makeup', 'Makeup'], ['nails', 'Nails'],
+  ['clothes', 'Clothes'], ['legwear', 'Tights & socks'], ['lingerie', 'Lingerie'], ['bags', 'Bags'], ['shoes', 'Shoes'], ['hats', 'Hats'], ['accessories', 'Accessories'], ['makeup', 'Makeup'], ['nails', 'Nails'],
 ];
 // [key, label, category]
 export const ITEM_TYPES = [
-  ['cardigan', 'Cardigan / knit', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'], ['outer', 'Jacket / coat', 'clothes'], ['cape', 'Cape', 'clothes'],
-  ['skirt', 'Skirt / skort', 'clothes'], ['trousers', 'Trousers', 'clothes'], ['tights', 'Tights / socks', 'clothes'],
+  ['dress', 'Dress', 'clothes'], ['top', 'T-shirt / top', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'],
+  ['sweater', 'Sweater / jumper', 'clothes'], ['cardigan', 'Cardigan', 'clothes'], ['vest', 'Knit vest', 'clothes'],
+  ['blazer', 'Blazer', 'clothes'], ['outer', 'Jacket / coat', 'clothes'], ['cape', 'Cape', 'clothes'],
+  ['skirt', 'Skirt / skort', 'clothes'], ['shorts', 'Shorts', 'clothes'], ['trousers', 'Trousers / jeans', 'clothes'],
+  ['tights', 'Tights', 'legwear'], ['socks', 'Socks', 'legwear'],
   ['bralette', 'Bralette / bra', 'lingerie'], ['lingerieset', 'Lingerie set', 'lingerie'], ['briefs', 'Briefs', 'lingerie'],
   ['bag', 'Bag', 'bags'],
   ['shoes', 'Shoes', 'shoes'],
-  ['hat', 'Hat', 'accessories'], ['jewelry', 'Jewellery', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
+  ['hat', 'Hat', 'hats'], ['jewelry', 'Jewellery', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
   ['scarf', 'Scarf', 'accessories'], ['gloves', 'Gloves', 'accessories'],
   ['beauty', 'Lip / eye / face makeup', 'makeup'], ['skincare', 'Skincare', 'makeup'],
   ['nails', 'Nail polish', 'nails'],
@@ -370,6 +373,32 @@ export function itemSVG(type, hex = '#BFD5EC') {
   const w = inner => `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
   const P = d => `<path d="${d}" fill="${c}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>`;
   switch (type) {
+    case 'dress':
+      return w(P('M38,12 L44,12 Q50,20 56,12 L62,12 L66,22 L74,28 L66,40 L64,52 Q76,80 86,106 Q50,114 14,106 Q24,80 36,52 L34,40 L26,28 L34,22 Z') +
+        `<path d="M35,52 Q50,56 65,52" fill="none" stroke="${s}"/><path d="M44,12 Q50,20 56,12" fill="${l}" stroke="${s}"/>` +
+        `<path d="M42,58 Q38,84 30,106 M58,58 Q62,84 70,106" fill="none" stroke="${s}" opacity=".45"/>`);
+    case 'top':
+      return w(P('M32,18 L42,14 Q50,22 58,14 L68,18 L86,34 L78,46 L70,40 L70,100 L30,100 L30,40 L22,46 L14,34 Z') +
+        `<path d="M42,14 Q50,22 58,14" fill="none" stroke="${s}" stroke-width="2.2"/>`);
+    case 'sweater':
+      return w(P('M30,18 L42,14 Q50,22 58,14 L70,18 L86,40 L90,92 L80,94 L74,48 L72,100 L28,100 L26,48 L20,94 L10,92 L14,40 Z') +
+        `<path d="M42,14 Q50,22 58,14" fill="none" stroke="${s}" stroke-width="3"/><path d="M28,94 L72,94" stroke="${s}" stroke-dasharray="2 2"/>` +
+        `<path d="M11,88 L20,89 M80,89 L89,88" stroke="${s}" stroke-dasharray="2 2"/>`);
+    case 'vest':
+      return w(P('M34,14 L42,14 L50,40 L58,14 L66,14 Q68,30 78,38 L78,100 L22,100 L22,38 Q32,30 34,14 Z') +
+        `<path d="M42,14 L50,40 L58,14" fill="none" stroke="${s}" stroke-width="2.4"/><path d="M22,94 L78,94" stroke="${s}" stroke-dasharray="2 2"/>` +
+        `<path d="M38,56 L50,68 L62,56 L50,80 Z" fill="none" stroke="${s}" opacity=".5"/>`);
+    case 'blazer':
+      return w(P('M28,16 L42,12 L50,48 L58,12 L72,16 L88,100 L74,102 L72,62 L72,106 L28,106 L28,62 L26,102 L12,100 Z') +
+        `<path d="M42,12 L50,48 L38,40 L40,28 L34,24 Z M58,12 L50,48 L62,40 L60,28 L66,24 Z" fill="${l}" stroke="${s}"/>` +
+        `<path d="M50,48 L50,106" stroke="${s}"/><circle cx="54" cy="64" r="2" fill="${s}"/><circle cx="54" cy="80" r="2" fill="${s}"/>` +
+        `<path d="M32,84 L44,84 M56,84 L68,84" stroke="${s}"/>`);
+    case 'shorts':
+      return w(P('M26,30 L74,30 L82,86 L56,88 L50,56 L44,88 L18,86 Z') + `<path d="M26,38 L74,38" stroke="${s}"/><path d="M50,38 L50,56" stroke="${s}"/>`);
+    case 'socks':
+      return w(P('M30,14 L50,14 L50,70 Q50,76 56,80 L80,92 Q88,98 82,106 Q78,110 70,108 L36,96 Q28,92 30,82 Z') +
+        `<path d="M30,26 L50,26 M30,32 L50,32" stroke="${s}"/><path d="M30,14 L50,14 L50,22 L30,22 Z" fill="${l}" stroke="${s}"/>` +
+        `<circle cx="40" cy="50" r="2.4" fill="${l}"/><circle cx="40" cy="64" r="2.4" fill="${l}"/>`);
     case 'cardigan':
       return w(P('M30,18 L42,14 Q50,24 58,14 L70,18 L88,40 L80,50 L72,40 L72,104 L28,104 L28,40 L20,50 L12,40 Z') +
         `<path d="M50,24 L50,104" stroke="${s}"/>` + [40, 56, 72, 88].map(y => `<circle cx="50" cy="${y}" r="2" fill="${s}"/>`).join('') +
