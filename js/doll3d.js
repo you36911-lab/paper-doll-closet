@@ -373,15 +373,31 @@ function faceShell(face) {
       ctx.quadraticCurveTo(ex, ey + w * 0.95, ex + w * 1.15, ey - w * 0.05);
       ctx.bezierCurveTo(ex + w * 1.1, ey - w * 1.45, ex - w * 1.1, ey - w * 1.45, ex - w * 1.15, ey - w * 0.05);
       ctx.fill();
-      // lower lash line: thin band that fades downward
-      const lo = ctx.createLinearGradient(0, ey + w * 0.35, 0, ey + w * 0.95);
-      lo.addColorStop(0, `rgba(${rgb},0.8)`); lo.addColorStop(1, `rgba(${rgb},0)`);
-      ctx.fillStyle = lo;
+      // lower lash line: always glitter, a pale shimmer base with sparkles
+      const light = new THREE.Color(eye).lerp(new THREE.Color('#ffffff'), 0.5);
+      const lrgb = `${Math.round(light.r * 255)},${Math.round(light.g * 255)},${Math.round(light.b * 255)}`;
+      ctx.fillStyle = `rgba(${lrgb},0.55)`;
       ctx.beginPath();
       ctx.moveTo(ex - w * 0.85, ey + w * 0.2);
       ctx.quadraticCurveTo(ex, ey + w * 0.85, ex + w * 0.95, ey + w * 0.12);
       ctx.quadraticCurveTo(ex + w * 0.2, ey + w * 1.35, ex - w * 0.85, ey + w * 0.2);
       ctx.fill();
+      let seed = s > 0 ? 1234567 : 7654321;
+      const rnd = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      for (let i = 0; i < 40; i++) {
+        const u = -0.95 + (i / 39) * 1.9 + (rnd() - 0.5) * 0.06;      // spread evenly along the lid
+        const lash = 0.425 * (1 - u * u);                              // where the lash line is
+        const px = ex + u * w, py = ey + w * (lash + 0.1 + rnd() * 0.22);
+        const r = (0.0022 + rnd() * 0.0028) * k;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.95)' : `rgba(${lrgb},0.95)`;
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      }
+      // one little star sparkle
+      const sx = ex + s * w * 0.25, sy = ey + w * 0.62, sr = 0.014 * k;
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr); ctx.lineTo(sx + sr * 0.2, sy - sr * 0.2); ctx.lineTo(sx + sr, sy); ctx.lineTo(sx + sr * 0.2, sy + sr * 0.2);
+      ctx.lineTo(sx, sy + sr); ctx.lineTo(sx - sr * 0.2, sy + sr * 0.2); ctx.lineTo(sx - sr, sy); ctx.lineTo(sx - sr * 0.2, sy - sr * 0.2); ctx.fill();
     }
     // closed eye: soft downward curve + a little lash flick at the outer corner
     ctx.strokeStyle = ink; ctx.lineCap = 'round'; ctx.lineWidth = 0.013 * k;
@@ -391,6 +407,15 @@ function faceShell(face) {
     ctx.beginPath();
     ctx.moveTo(ex + s * w, ey); ctx.lineTo(ex + s * w * 1.28, ey - w * 0.32); ctx.stroke();
   });
+
+  // brows: thin, soft and straight
+  ctx.strokeStyle = face.brow || '#6E5549'; ctx.lineCap = 'round'; ctx.globalAlpha = 0.9;
+  [-1, 1].forEach(s => {
+    const [bx0, by0] = P(s * 0.205, 0.035), [bx1, by1] = P(s * 0.06, 0.05), [bcx, bcy] = P(s * 0.13, 0.062);
+    ctx.lineWidth = 0.014 * k;
+    ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.quadraticCurveTo(bcx, bcy, bx1, by1); ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
 
   // lips: soft lens shape with a gentle centre line
   const [mx, my] = P(0, -0.205);

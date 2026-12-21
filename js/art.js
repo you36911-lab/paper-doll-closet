@@ -223,8 +223,17 @@ function drawRibbon(piece) {
 
 // ---- The doll ------------------------------------------------------------
 
-// Round face, hime-cut bangs and side locks, centred on (0, 0).
-function headInner({ eye, blush = '#EBA3B4', lip = '#D98A9A' } = {}) {
+// Under-eye glitter: tiny sparkles along the lower lash line (always glitter, never matte).
+function glitter(eye) {
+  const L = [[-19, 15.2, .7], [-17, 16.6, .55], [-15.2, 15.6, .8], [-13.4, 17.2, .5], [-11.6, 16, .7], [-9.8, 15, .55], [-16.2, 18.2, .45], [-12.4, 18.6, .45], [-18.2, 17.4, .4], [-10.6, 17.4, .4]];
+  const dots = [...L, ...L.map(([x, y, r]) => [-x, y, r])];
+  const light = lighter(eye, .6);
+  return dots.map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i % 3 === 0 ? '#FFFFFF' : light}" opacity="${i % 3 === 0 ? .95 : .85}"/>`).join('') +
+    [[-15.2, 15.6], [15.2, 15.6]].map(([x, y]) => `<path d="M${x},${y - 2.2} L${x + .45},${y - .45} L${x + 2.2},${y} L${x + .45},${y + .45} L${x},${y + 2.2} L${x - .45},${y + .45} L${x - 2.2},${y} L${x - .45},${y - .45} Z" fill="#FFFFFF" opacity=".95"/>`).join('');
+}
+
+// Round face and hair, centred on (0, 0).
+function headInner({ eye, blush = '#EBA3B4', lip = '#D98A9A', brow = '#6E5549' } = {}) {
   const h = [];
   h.push(`<ellipse cx="0" cy="4" rx="35" ry="34" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>`);
   if (eye) {
@@ -232,10 +241,12 @@ function headInner({ eye, blush = '#EBA3B4', lip = '#D98A9A' } = {}) {
     h.push(`<defs><linearGradient id="${gid}u" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${eye}" stop-opacity=".85"/><stop offset=".25" stop-color="${eye}" stop-opacity=".55"/><stop offset=".55" stop-color="${eye}" stop-opacity=".2"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient>
       <linearGradient id="${gid}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${eye}" stop-opacity=".8"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient></defs>
       <path d="M-24,12.5 Q-14,19 -4.5,11.5 Q-8,0 -14,0 Q-21,0.5 -24,12.5 Z M4.5,11.5 Q14,19 24,12.5 Q21,0.5 14,0 Q8,0 4.5,11.5 Z" fill="url(#${gid}u)"/>
-      <path d="M-20,14 Q-14,17.5 -8,13.5 Q-13,21 -20,14 Z M8,13.5 Q14,17.5 20,14 Q13,21 8,13.5 Z" fill="url(#${gid}l)"/>`);
+      <path d="M-20,14 Q-14,17.5 -8,13.5 Q-13,21 -20,14 Z M8,13.5 Q14,17.5 20,14 Q13,21 8,13.5 Z" fill="${lighter(eye, .45)}" opacity=".55"/>
+      ${glitter(eye)}`);
   }
   h.push(`<path d="M-21,12 q7,5.5 14,0 M7,12 q7,5.5 14,0" fill="none" stroke="${HAIR}" stroke-width="1.8" stroke-linecap="round"/>`);
   h.push(`<path d="M-21,12 l-3,-3 M21,12 l3,-3" stroke="${HAIR}" stroke-width="1.4" stroke-linecap="round"/>`);
+  h.push(`<path d="M-23.5,1.6 Q-16,-1.2 -7.5,0.2 M7.5,0.2 Q16,-1.2 23.5,1.6" fill="none" stroke="${brow}" stroke-width="2.1" stroke-linecap="round" opacity=".9"/>`);
   h.push(`<ellipse cx="-22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/><ellipse cx="22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/>`);
   h.push(`<path d="M-5,29 Q0,27 5,29 Q0,33 -5,29 Z" fill="${lip}"/>`);
   // no bangs: centre part, forehead showing, hair sweeping down both sides
@@ -293,7 +304,7 @@ export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   if (!hideHands) body.push(`<ellipse cx="65" cy="220" rx="5.8" ry="8.8" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/><ellipse cx="155" cy="220" rx="5.8" ry="8.8" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/>`);
   parts.push(`<g transform="${BODY}">${body.join('')}</g>`);
 
-  parts.push(`<g transform="${HEAD}">${headInner({ eye, blush, lip })}</g>`);
+  parts.push(`<g transform="${HEAD}">${headInner({ eye, blush, lip, brow: face.brow })}</g>`);
 
   const hatT = o.hat && o.hat.type === 'bucket' ? 'translate(110 88) scale(1.62 1.32) translate(-110 -54)' : HAT;
   parts.push(`<g transform="${hatT}">${drawHat(o.hat)}</g>`);
@@ -331,7 +342,7 @@ export function faceSVG(look = {}) {
   const nails = nail ? [-24, -12, 0, 12, 24].map(x => `<path d="M${x - 4.5},78 L${x - 4.5},69 Q${x - 4.5},63 ${x},63 Q${x + 4.5},63 ${x + 4.5},69 L${x + 4.5},78 Z" fill="${nail}" stroke="${darker(nail, .2)}" stroke-width=".8"/>`).join('') : '';
   return `<svg viewBox="-58 -58 116 ${nail ? 138 : 116}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Makeup look preview">
     <defs><clipPath id="${cid}"><rect x="-60" y="-60" width="120" height="116" rx="14"/></clipPath></defs>
-    <g clip-path="url(#${cid})">${backHair(118)}<rect x="-8" y="30" width="16" height="30" fill="${SKIN}"/>${headInner({ eye: look.eye, blush: look.blush, lip: look.lip })}</g>${nails}
+    <g clip-path="url(#${cid})">${backHair(118)}<rect x="-8" y="30" width="16" height="30" fill="${SKIN}"/>${headInner({ eye: look.eye, blush: look.blush, lip: look.lip, brow: look.brow })}</g>${nails}
   </svg>`;
 }
 

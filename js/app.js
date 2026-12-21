@@ -420,7 +420,7 @@ function makeupModal(rec) {
 
 function lookModal(rec, items) {
   const isNew = !rec.id;
-  const cats = ['eye', 'blush', 'lip', 'nail'];
+  const cats = ['brow', 'eye', 'blush', 'lip', 'nail'];
   const byId = Object.fromEntries(items.map(i => [i.id, i]));
   const current = { ...(rec.items || {}) };
   const colors = () => Object.fromEntries(Object.entries(current).map(([k, id]) => [k, byId[id] && byId[id].hex]));
