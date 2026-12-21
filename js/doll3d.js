@@ -279,17 +279,26 @@ function faceShell(face) {
     const [ex, ey] = P(s * 0.13, -0.045); // centre of the lash line
     const w = 0.058 * k;
     if (eye) {
-      // upper lid
-      ctx.fillStyle = eye; ctx.globalAlpha = 0.85;
+      const col = new THREE.Color(eye);
+      const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+      // upper lid: starts at the lash line, fades out toward the brow
+      const up = ctx.createLinearGradient(0, ey + w * 0.4, 0, ey - w * 1.2);
+      up.addColorStop(0, `rgba(${rgb},0.95)`); up.addColorStop(0.5, `rgba(${rgb},0.55)`); up.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = up;
       ctx.beginPath();
-      ctx.moveTo(ex - w * 1.1, ey); ctx.quadraticCurveTo(ex, ey - w * 1.35, ex + w * 1.1, ey);
-      ctx.quadraticCurveTo(ex, ey - w * 0.35, ex - w * 1.1, ey); ctx.fill();
-      // lower lid
-      ctx.globalAlpha = 0.6;
+      ctx.moveTo(ex - w * 1.15, ey - w * 0.05);
+      ctx.quadraticCurveTo(ex, ey + w * 0.95, ex + w * 1.15, ey - w * 0.05);
+      ctx.bezierCurveTo(ex + w * 1.05, ey - w * 1.1, ex - w * 1.05, ey - w * 1.1, ex - w * 1.15, ey - w * 0.05);
+      ctx.fill();
+      // lower lash line: thin band that fades downward
+      const lo = ctx.createLinearGradient(0, ey + w * 0.35, 0, ey + w * 0.95);
+      lo.addColorStop(0, `rgba(${rgb},0.8)`); lo.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = lo;
       ctx.beginPath();
-      ctx.moveTo(ex - w * 0.95, ey + w * 0.35); ctx.quadraticCurveTo(ex, ey + w * 1.25, ex + w * 0.95, ey + w * 0.35);
-      ctx.quadraticCurveTo(ex, ey + w * 0.75, ex - w * 0.95, ey + w * 0.35); ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.moveTo(ex - w * 0.85, ey + w * 0.2);
+      ctx.quadraticCurveTo(ex, ey + w * 0.85, ex + w * 0.95, ey + w * 0.12);
+      ctx.quadraticCurveTo(ex + w * 0.2, ey + w * 1.35, ex - w * 0.85, ey + w * 0.2);
+      ctx.fill();
     }
     // closed eye: soft downward curve + a little lash flick at the outer corner
     ctx.strokeStyle = ink; ctx.lineCap = 'round'; ctx.lineWidth = 0.013 * k;
