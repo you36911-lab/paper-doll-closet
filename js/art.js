@@ -297,13 +297,13 @@ export function faceSVG(look = {}) {
   const nail = look.nail || null;
   const nails = nail ? [30, 45, 60, 75, 90].map(x => `<path d="M${x - 5},118 L${x - 5},109 Q${x - 5},103 ${x},103 Q${x + 5},103 ${x + 5},109 L${x + 5},118 Z" fill="${nail}" stroke="${darker(nail, .2)}" stroke-width=".8"/>`).join('') : '';
   return `<svg viewBox="0 0 120 122" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Makeup look preview">
-    <path d="M22,56 C18,12 102,12 98,56 C104,78 104,96 98,104 L22,104 C16,96 16,78 22,56 Z" fill="${HAIR}"/>
+    <path d="M21,58 C12,2 108,2 99,58 C105,78 105,96 99,104 L21,104 C15,96 15,78 21,58 Z" fill="${HAIR}"/>
     <ellipse cx="60" cy="56" rx="31" ry="36" fill="${SKIN}" stroke="${SKIN_LINE}"/>
     <path d="M37,56 Q47,43 57,56 Q47,52 37,56 Z M63,56 Q73,43 83,56 Q73,52 63,56 Z" fill="${eye}" opacity=".9"/>
     <path d="M39,56 q8,5 16,0 M65,56 q8,5 16,0" fill="none" stroke="${HAIR}" stroke-width="1.6" stroke-linecap="round"/>
     <ellipse cx="41" cy="69" rx="8" ry="4.5" fill="${blush}" opacity=".6"/><ellipse cx="79" cy="69" rx="8" ry="4.5" fill="${blush}" opacity=".6"/>
     <path d="M52,79 Q60,75 68,79 Q60,86 52,79 Z" fill="${lip}"/>
-    <path d="M30,48 C32,24 88,24 90,48 C80,34 70,32 60,38 C50,32 40,34 30,48 Z" fill="${HAIR}"/>
+    <path d="M26,54 C18,0 102,0 94,54 C84,36 72,33 60,39 C48,33 36,36 27,54 Z" fill="${HAIR}"/>
     ${nails}
   </svg>`;
 }
