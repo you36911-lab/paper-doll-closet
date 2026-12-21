@@ -91,7 +91,7 @@ const state = {
   colors: { set: 'My palette', slot: 'A', A: { name: 'Powder blue', hex: '#B7CDE8' }, B: { name: 'Black', hex: '#111114' }, selfie: null },
   makeup: { cat: 'all' },
   brands: { q: '', tag: 'All' },
-  wishlist: { status: 'all', cat: 'all', sort: 'new' },
+  wishlist: { status: 'all', cat: 'all', sort: 'new', q: '', types: [], colors: [], brands: [], min: '', max: '', open: false },
   mood: { tag: 'All' },
   dollView: '3d',
 };
@@ -560,6 +560,36 @@ function priceValue(p) {
   return Number.isFinite(v) ? v : null;
 }
 
+// colour families, used for filtering + quick swatches in the item form
+const COLOR_FAMILIES = [
+  ['white', 'White / cream', '#F5EFE4'], ['black', 'Black', '#26262B'], ['grey', 'Grey', '#A4A4AA'],
+  ['beige', 'Beige / brown', '#C9AE8E'], ['pink', 'Pink', '#EBC1CC'], ['red', 'Red / burgundy', '#A8344A'],
+  ['orange', 'Orange', '#E5A472'], ['yellow', 'Yellow', '#EBD88A'], ['green', 'Green', '#A9C2A0'],
+  ['blue', 'Blue / navy', '#8FB0D8'], ['purple', 'Purple / lilac', '#C8B8E0'],
+];
+const QUICK_SWATCHES = [...COLOR_FAMILIES.map(f => f[2]), '#27304A', '#7A5640', '#BFD5EC'];
+function colorFamily(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null;
+  const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  if (l > .93 || (l > .86 && (sat < .3 || (h >= 30 && h < 65 && sat < .7)))) return 'white';  // cream/ivory count as white
+  if (l < .16) return 'black';
+  if (sat < .12) return 'grey';
+  if (h >= 15 && h < 50 && (l < .42 || sat < .5)) return 'beige';
+  if (h >= 290 && h < 345) return 'pink';
+  if (h >= 345 || h < 15) return l > .68 ? 'pink' : 'red';
+  if (h < 42) return 'orange';
+  if (h < 68) return 'yellow';
+  if (h < 170) return 'green';
+  if (h < 255) return 'blue';
+  return 'purple';
+}
+const toggleIn = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
+
 async function wishImage(w) {
   if (w.photoId) {
     const u = await db.blobUrl(w.photoId);
@@ -579,8 +609,22 @@ async function viewWishlist(token) {
   const s = state.wishlist;
   const items = (await db.all('wish')).reverse();
   if (stale(token)) return;
-  const shown = items.filter(w => (s.status === 'all' || w.status === s.status) && (s.cat === 'all' || categoryOf(w.type) === s.cat));
-  if (s.sort !== 'new') {
+  const brandKey = w => (w.brand || '').trim();
+  const q = s.q.trim().toLowerCase();
+  const lo = priceValue(s.min), hi = priceValue(s.max);
+  // every filter except the one named, so chip counts show what you'd get
+  const pass = (w, skip) =>
+    (skip === 'status' || s.status === 'all' || w.status === s.status) &&
+    (skip === 'cat' || s.cat === 'all' || categoryOf(w.type) === s.cat) &&
+    (skip === 'types' || !s.types.length || s.types.includes(w.type)) &&
+    (skip === 'colors' || !s.colors.length || s.colors.includes(colorFamily(w.color))) &&
+    (skip === 'brands' || !s.brands.length || s.brands.includes(brandKey(w))) &&
+    (lo === null || (priceValue(w.price) ?? -1) >= lo) &&
+    (hi === null || (priceValue(w.price) ?? Infinity) <= hi) &&
+    (!q || [w.name, w.brand, w.note].join(' ').toLowerCase().includes(q));
+  const shown = items.filter(w => pass(w));
+  const byName = (a, b) => (a || '').localeCompare(b || '', undefined, { sensitivity: 'base' });
+  if (s.sort === 'low' || s.sort === 'high') {
     const dir = s.sort === 'low' ? 1 : -1;
     shown.sort((a, b) => {
       const pa = priceValue(a.price), pb = priceValue(b.price);
@@ -589,10 +633,33 @@ async function viewWishlist(token) {
       if (pb === null) return -1;
       return (pa - pb) * dir;
     });
+  } else if (s.sort === 'brand') {
+    shown.sort((a, b) => (!brandKey(a)) - (!brandKey(b)) || byName(a.brand, b.brand) || byName(a.name, b.name));
+  } else if (s.sort === 'color') {
+    const order = COLOR_FAMILIES.map(f => f[0]);
+    shown.sort((a, b) => order.indexOf(colorFamily(a.color)) - order.indexOf(colorFamily(b.color)));
+  } else if (s.sort === 'name') {
+    shown.sort((a, b) => byName(a.name, b.name));
   }
-  const count = cat => items.filter(w => cat === 'all' || categoryOf(w.type) === cat).length;
+  const count = (key, val) => items.filter(w => pass(w, key) && (
+    key === 'cat' ? (val === 'all' || categoryOf(w.type) === val) :
+    key === 'types' ? w.type === val :
+    key === 'colors' ? colorFamily(w.color) === val :
+    key === 'brands' ? brandKey(w) === val : true)).length;
+
+  // options offered in the panel: types of the chosen category, colours and brands you actually have
+  const typeOpts = ITEM_TYPES.filter(t => (s.cat === 'all' || t[2] === s.cat) && (items.some(w => w.type === t[0]) || s.types.includes(t[0])));
+  const colorOpts = COLOR_FAMILIES.filter(f => items.some(w => colorFamily(w.color) === f[0]) || s.colors.includes(f[0]));
+  const brandOpts = [...new Set(items.map(brandKey).filter(Boolean).concat(s.brands))].sort(byName);
+  const active = s.types.length + s.colors.length + s.brands.length + (lo !== null) + (hi !== null);
   const imgs = await Promise.all(shown.map(wishImage));
   if (stale(token)) return;
+
+  const chipRow = (label, key, opts) => opts.length ? `
+    <div class="filter-row">
+      <span class="filter-label">${label}</span>
+      <div class="chips">${opts.map(([v, l, sw]) => `<button class="chip ${s[key].includes(v) ? 'on' : ''}" data-f="${key}" data-v="${esc(v)}" aria-pressed="${s[key].includes(v)}">${sw ? `<span class="sw-dot" style="background:${sw}"></span>` : ''}${esc(l)} <span class="hint">${count(key, v)}</span></button>`).join('')}</div>
+    </div>` : '';
 
   main.innerHTML = `
     <div class="page-head">
@@ -610,15 +677,34 @@ async function viewWishlist(token) {
     <div class="filter-row">
       <span class="filter-label">Category</span>
       <div class="chips" aria-label="Category">
-        <button class="chip ${s.cat === 'all' ? 'on' : ''}" data-wcat="all">Everything <span class="hint">${count('all')}</span></button>
-        ${ITEM_CATEGORIES.map(([k, l]) => `<button class="chip ${s.cat === k ? 'on' : ''}" data-wcat="${k}">${l} <span class="hint">${count(k)}</span></button>`).join('')}
+        <button class="chip ${s.cat === 'all' ? 'on' : ''}" data-wcat="all">Everything <span class="hint">${count('cat', 'all')}</span></button>
+        ${ITEM_CATEGORIES.map(([k, l]) => `<button class="chip ${s.cat === k ? 'on' : ''}" data-wcat="${k}">${l} <span class="hint">${count('cat', k)}</span></button>`).join('')}
       </div>
     </div>
+    <div class="filter-tools">
+      <input type="search" class="search" id="w-q" placeholder="Search name, brand, note…" value="${esc(s.q)}" aria-label="Search wishlist">
+      <button class="btn small ghost ${s.open ? 'is-open' : ''}" id="w-more" aria-expanded="${s.open}">Filters${active ? ` <span class="badge">${active}</span>` : ''}</button>
+    </div>
+    ${s.open ? `<div class="filter-panel" id="w-panel">
+      ${chipRow('Type', 'types', typeOpts.map(t => [t[0], t[1]]))}
+      ${chipRow('Colour', 'colors', colorOpts.map(f => [f[0], f[1], f[2]]))}
+      ${chipRow('Brand', 'brands', brandOpts.map(b => [b, b]))}
+      <div class="filter-row">
+        <span class="filter-label">Price</span>
+        <div class="price-range">
+          <input type="text" inputmode="decimal" id="w-min" placeholder="Min €" value="${esc(s.min)}" aria-label="Minimum price">
+          <span>–</span>
+          <input type="text" inputmode="decimal" id="w-max" placeholder="Max €" value="${esc(s.max)}" aria-label="Maximum price">
+        </div>
+      </div>
+      ${!typeOpts.length && !colorOpts.length && !brandOpts.length ? '<p class="hint">Add a few items and their types, colours and brands show up here.</p>' : ''}
+      ${active ? '<button class="btn small ghost" id="w-clear-f">Clear filters</button>' : ''}
+    </div>` : ''}
     <div class="list-bar">
       <span class="hint">${shown.length} item${shown.length === 1 ? '' : 's'}</span>
       <label class="sort-select">Sort
         <select id="w-sort" aria-label="Sort wishlist">
-          ${[['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].map(([k, l]) => `<option value="${k}" ${s.sort === k ? 'selected' : ''}>${l}</option>`).join('')}
+          ${[['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['brand', 'Brand A–Z'], ['color', 'Colour'], ['name', 'Name A–Z']].map(([k, l]) => `<option value="${k}" ${s.sort === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
       </label>
     </div>
@@ -628,13 +714,26 @@ async function viewWishlist(token) {
         <div class="wish-info"><div class="name">${esc(w.name)}</div>
           <div class="meta"><span>${esc(w.brand || '')}</span><span>${esc(w.price || '')}</span></div>
           <div>${statusPill(w.status)}</div></div>
-      </button>`).join('')}</div>` : `<div class="empty">${itemSVG('bag', '#DCD2F0')}<p>Nothing here yet.</p></div>`}`;
+      </button>`).join('')}</div>` : `<div class="empty">${itemSVG('bag', '#DCD2F0')}<p>${items.length ? 'No items match these filters.' : 'Nothing here yet.'}</p></div>`}`;
 
   wireFallbacks();
   $$('[data-status]').forEach(b => b.onclick = () => { s.status = b.dataset.status; render(); });
-  $$('[data-wcat]').forEach(b => b.onclick = () => { s.cat = b.dataset.wcat; render(); });
+  $$('[data-wcat]').forEach(b => b.onclick = () => {
+    s.cat = b.dataset.wcat;
+    if (s.cat !== 'all') s.types = s.types.filter(t => categoryOf(t) === s.cat);
+    render();
+  });
+  $$('[data-f]').forEach(b => b.onclick = () => { s[b.dataset.f] = toggleIn(s[b.dataset.f], b.dataset.v); render(); });
+  $('#w-more').onclick = () => { s.open = !s.open; render(); };
+  if ($('#w-clear-f')) $('#w-clear-f').onclick = () => { Object.assign(s, { types: [], colors: [], brands: [], min: '', max: '' }); render(); };
+  ['min', 'max'].forEach(k => { const el = $('#w-' + k); if (el) el.onchange = () => { s[k] = el.value.trim(); render(); }; });
+  let qTimer;
+  $('#w-q').oninput = e => {
+    clearTimeout(qTimer);
+    qTimer = setTimeout(async () => { s.q = e.target.value; await render(); const el = $('#w-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250);
+  };
   $('#w-sort').onchange = e => { s.sort = e.target.value; render(); };
-  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: s.cat === 'all' ? 'cardigan' : ITEM_TYPES.find(t => t[2] === s.cat)[0], color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '' });
+  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: s.types[0] || (s.cat === 'all' ? 'dress' : ITEM_TYPES.find(t => t[2] === s.cat)[0]), color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '' });
   $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
 }
 
@@ -671,12 +770,19 @@ async function wishModal(rec) {
         <div class="field"><label for="w-status">Status</label><select id="w-status">${STATUSES.map(([k, l]) => `<option value="${k}" ${rec.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="field"><label for="w-type">Category</label><select id="w-type">${ITEM_CATEGORIES.map(([ck, cl]) => `<optgroup label="${cl}">${ITEM_TYPES.filter(t => t[2] === ck).map(([k, l]) => `<option value="${k}" ${rec.type === k ? 'selected' : ''}>${l}</option>`).join('')}</optgroup>`).join('')}</select></div>
       </div>
-      <div class="field"><label for="w-color">Colour (for the drawing)</label><div class="color-input-row"><input type="color" id="w-color" value="${rec.color || '#BFD5EC'}"></div></div>
+      <div class="field"><label for="w-color">Colour</label>
+        <div class="color-input-row"><input type="color" id="w-color" value="${rec.color || '#BFD5EC'}"><span class="hint" id="w-fam"></span></div>
+        <div class="quick-swatches">${QUICK_SWATCHES.map(c => `<button type="button" class="qs" data-qs="${c}" style="background:${c}" aria-label="Use colour ${c}"></button>`).join('')}</div>
+        <span class="hint">Used for the colour filter and the little drawing.</span></div>
       <div class="field"><label for="w-note">Note</label><textarea id="w-note">${esc(rec.note)}</textarea></div>
       <p class="error" id="w-err" hidden></p>`,
     foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="w-del">Delete</button>'}
       <div class="btn-row">${safeUrl(rec.url) ? `<a class="btn ghost" href="${esc(safeUrl(rec.url))}" target="_blank" rel="noopener">${ICON.link} Open shop</a>` : ''}<button class="btn" id="w-save">Save</button></div>`,
   });
+  const fam = () => { const f = COLOR_FAMILIES.find(x => x[0] === colorFamily($('#w-color').value)); $('#w-fam').textContent = f ? f[1] : ''; };
+  fam();
+  $('#w-color').addEventListener('input', fam);
+  $$('[data-qs]').forEach(b => b.onclick = () => { $('#w-color').value = b.dataset.qs; fam(); preview(); });
   preview();
   ['w-img', 'w-type', 'w-color'].forEach(id => $('#' + id).addEventListener('change', preview));
   $('#w-upload').onclick = async () => {
