@@ -43,6 +43,14 @@ const MORE_BRANDS = [
   ['Matin Kim', 'https://www.matinkim.com', '€€', ['Bags'], 'Clean Korean bags – check shipping to Germany before ordering'],
   ['Bijou Brigitte', 'https://www.bijou-brigitte.com', '€', ['Accessories'], 'Cheap earrings and necklaces – go for silver tones'],
 ];
+// Budget picks (added Dec 2026)
+const BUDGET_BRANDS = [
+  ['Stradivarius', 'https://www.stradivarius.com/de/', '€', ['Preppy', 'Skorts', 'Blouses'], 'Cheaper Zara sister – collar blouses, skorts, cute preppy pieces'],
+  ['H&M', 'https://www2.hm.com/de_de/', '€', ['Basics', 'Knitwear', 'Accessories'], 'Basic knits, shirts, cardigans; cheap hair clips and earrings'],
+  ['Reserved', 'https://www.reserved.com/de/de/', '€', ['Knitwear', 'Outerwear'], 'Clean knits and coats for the price, lots of stores in Germany'],
+  ["Claire's", 'https://www.claires.com/de/', '€', ['Accessories'], 'Cheap ribbon clips and earrings – silver tones'],
+  ['Buffalo', 'https://www.buffalo-boots.com', '€€', ['Shoes'], 'Platform Mary Janes, loafers and boots – a little height'],
+];
 const brandRec = ([name, url, tier, tags, goodFor]) => ({ kind: 'brand', name, url, tier, tags, goodFor, products: [], mySize: '', fitNote: '' });
 
 // Things added after the first version, so people who already have data get them too.
@@ -57,6 +65,10 @@ export const MIGRATIONS = [
   { id: 'add-brands-dec26', run: async (db) => {
     const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
     for (const b of MORE_BRANDS) if (!have.has(b[0].toLowerCase())) await db.put(brandRec(b));
+  } },
+  { id: 'add-budget-brands-dec26', run: async (db) => {
+    const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
+    for (const b of BUDGET_BRANDS) if (!have.has(b[0].toLowerCase())) await db.put(brandRec(b));
   } },
 ];
 
@@ -145,6 +157,7 @@ export function seedRecords() {
   ]);
   brand('Vinted', 'https://www.vinted.de', '€', ['Secondhand'], 'Claudie Pierlot, Sézane, ba&sh, Polène for much less');
   MORE_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
+  BUDGET_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
 
   // Wishlist
   const wish = (name, brandName, price, url, type, color, status, note = '') =>
