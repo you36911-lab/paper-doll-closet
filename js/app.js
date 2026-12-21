@@ -459,9 +459,10 @@ function lookModal(rec, items) {
 // =====================================================================
 async function viewBrands(token) {
   const s = state.brands;
-  // always A–Z (ignoring case, accents and a leading '&'), so new brands drop into place
-  const brandSortKey = n => (n || '').replace(/^[^\p{L}\p{N}]+/u, '');
-  const brands = (await db.all('brand')).sort((a, b) => brandSortKey(a.name).localeCompare(brandSortKey(b.name), 'en', { sensitivity: 'base' }));
+  // always A–Z (ignoring case and accents); names starting with a symbol like '&' come first
+  const startsWithSymbol = n => !/^[\p{L}\p{N}]/u.test(n || '');
+  const brands = (await db.all('brand')).sort((a, b) =>
+    startsWithSymbol(b.name) - startsWithSymbol(a.name) || (a.name || '').localeCompare(b.name || '', 'en', { sensitivity: 'base' }));
   if (stale(token)) return;
   const tags = ['All', ...new Set(brands.flatMap(b => b.tags || []))];
   if (!tags.includes(s.tag)) s.tag = 'All';
