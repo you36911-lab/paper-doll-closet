@@ -93,7 +93,7 @@ const state = {
   brands: { q: '', tag: 'All' },
   wishlist: { status: 'all' },
   mood: { tag: 'All' },
-  dollView: '2d',
+  dollView: '3d',
 };
 let renderToken = 0;
 
