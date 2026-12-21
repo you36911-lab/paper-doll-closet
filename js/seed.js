@@ -191,7 +191,8 @@ export function seedRecords() {
 
   // Wishlist
   const wish = (name, brandName, price, url, type, color, status, note = '') =>
-    out.push(rec('wish', { name, brand: brandName, price, url, type, color, status, note, imageUrl: '', photoId: '' }));
+    out.push(rec('wish', { name, brand: brandName, price, url, type, color, status, note, imageUrl: '', photoId: '',
+      seasons: { cardigan: ['spring', 'autumn', 'winter'], cape: ['autumn', 'winter'], bag: ['spring', 'summer', 'autumn', 'winter'] }[type] || [] }));
   wish('Collared Knit Cardigan (Peach)', '& Other Stories', '€89', 'https://www.stories.com/en-nl/clothing/knitwear/cardigans/product/collared-knit-cardigan-peach-1260163005/', 'cardigan', '#F2C9B6', 'thinking', 'Alpaca + wool – a forever piece');
   wish('Knit Collar Button Up Cardigan (Ivory)', 'Cider', '$37.80', 'https://www.shopcider.com/goods/knit-fabric-collar-button-up-cardigan-113858302', 'cardigan', '#F1EADC', 'want');
   wish('ZW Wool Blend Button Cape (Dark navy)', 'Zara', '$169', 'https://www.zara.com/us/en/zw-collection-wool-blend-button-cape-p07522277.html', 'cape', '#2F3A5A', 'want', 'Navy twin of my life jacket');
