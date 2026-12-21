@@ -1,0 +1,364 @@
+// All hand-drawn SVG art: paper doll + garments, makeup swatch shapes,
+// the little face for makeup looks, and item silhouettes for the wishlist.
+
+export function mix(hex, target, amt) {
+  const a = parse(hex), b = parse(target);
+  const c = a.map((v, i) => Math.round(v + (b[i] - v) * amt));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function parse(hex) {
+  let h = (hex || '#999999').replace('#', '');
+  if (h.length === 3) h = h.split('').map(x => x + x).join('');
+  return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) || 0);
+}
+export const darker = (hex, amt = 0.28) => mix(hex, '#1b1d2a', amt);
+export const lighter = (hex, amt = 0.45) => mix(hex, '#ffffff', amt);
+export function isLight(hex) {
+  const [r, g, b] = parse(hex);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 170;
+}
+
+const SKIN = '#F3DCCB';
+const SKIN_LINE = '#DDBBA4';
+const HAIR = '#2B2422';
+
+export const NEUTRALS = [
+  { name: 'Black', hex: '#1E1E24' },
+  { name: 'Soft navy', hex: '#2F3A5A' },
+  { name: 'Charcoal', hex: '#4A4D57' },
+  { name: 'Grey', hex: '#A8ACB5' },
+  { name: 'Light grey', hex: '#D6D8DD' },
+  { name: 'Soft white', hex: '#F5F2EC' },
+  { name: 'Cream', hex: '#EEE3CF' },
+  { name: 'Taupe', hex: '#B5A698' },
+];
+
+export const SLOTS = [
+  { key: 'outer', label: 'Outerwear', options: [['none', 'None'], ['cape', 'Cape jacket'], ['tweed', 'Cropped tweed jacket'], ['trapeze', 'Trapeze coat']] },
+  { key: 'top', label: 'Top', options: [['none', 'None'], ['cardigan', 'Collar cardigan'], ['blouse', 'Collar blouse'], ['sweater', 'Knit sweater'], ['vest', 'Knit vest + shirt']] },
+  { key: 'bottom', label: 'Bottom', options: [['skort', 'Mini skort'], ['pleated', 'Pleated skort'], ['wide', 'Wide trousers'], ['none', 'None']] },
+  { key: 'legs', label: 'Legwear', options: [['sheer', 'Sheer tights'], ['opaque', 'Opaque tights'], ['socks', 'Knee socks'], ['none', 'Bare legs']] },
+  { key: 'shoes', label: 'Shoes', options: [['loafers', 'Loafers'], ['maryjanes', 'Mary Janes'], ['boots', 'Long boots']] },
+  { key: 'bag', label: 'Bag', options: [['none', 'None'], ['tophandle', 'Top-handle bag'], ['shoulder', 'Shoulder bag']] },
+  { key: 'hat', label: 'Hat', options: [['none', 'None'], ['beret', 'Beret'], ['bucket', 'Fluffy bucket hat']] },
+  { key: 'extra', label: 'Extras', options: [['none', 'None'], ['ribbon', 'Hair ribbon'], ['scarf', 'Scarf'], ['gloves', 'Gloves']] },
+];
+
+export const DEFAULT_OUTFIT = {
+  outer: { type: 'none', color: '#1E1E24' },
+  top: { type: 'cardigan', color: '#EEE3CF' },
+  bottom: { type: 'skort', color: '#A8ACB5' },
+  legs: { type: 'sheer', color: '#1E1E24' },
+  shoes: { type: 'loafers', color: '#1E1E24' },
+  bag: { type: 'none', color: '#EEE3CF' },
+  hat: { type: 'none', color: '#A8ACB5' },
+  extra: { type: 'none', color: '#BFD5EC' },
+};
+
+export function optionLabel(slotKey, type) {
+  const slot = SLOTS.find(s => s.key === slotKey);
+  const opt = slot && slot.options.find(o => o[0] === type);
+  return opt ? opt[1] : type;
+}
+
+const p = (d, fill, stroke, extra = '') => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.2" stroke-linejoin="round" ${extra}/>`;
+
+function garment(piece) {
+  const c = piece.color;
+  return { c, s: darker(c), l: lighter(c, 0.4) };
+}
+
+// ---- Garment layers -------------------------------------------------------
+
+function drawLegs(piece) {
+  if (!piece || piece.type === 'none') return '';
+  const { c, s } = garment(piece);
+  const L = 'M88,216 L108,216 L106,300 L102,392 L94,392 L90,300 Z';
+  const R = 'M112,216 L132,216 L130,300 L126,392 L118,392 L114,300 Z';
+  if (piece.type === 'socks') {
+    return p('M90,302 L106,302 L102,392 L94,392 Z', c, s) + p('M114,302 L130,302 L126,392 L118,392 Z', c, s) +
+      `<path d="M90,308 L106,308 M114,308 L130,308" stroke="${s}" stroke-width="1"/>`;
+  }
+  const op = piece.type === 'sheer' ? 0.45 : 1;
+  return `<g opacity="${op}">${p(L, c, 'none')}${p(R, c, 'none')}</g>`;
+}
+
+function drawShoes(piece) {
+  const { c, s, l } = garment(piece);
+  if (piece.type === 'boots') {
+    return p('M89,286 L107,286 L104,392 Q108,398 106,406 L86,406 Q84,396 92,390 Z', c, s) +
+      p('M113,286 L131,286 L128,390 Q136,396 134,406 L114,406 Q112,398 116,392 Z', c, s) +
+      `<path d="M89,292 L107,292 M113,292 L131,292" stroke="${l}" stroke-width="1"/>`;
+  }
+  const L = 'M90,388 L104,388 Q108,398 106,405 L86,405 Q83,396 90,388 Z';
+  const R = 'M116,388 L130,388 Q137,396 134,405 L114,405 Q112,398 116,388 Z';
+  let out = p(L, c, s) + p(R, c, s);
+  if (piece.type === 'loafers') {
+    out += `<path d="M90,394 L104,394 M116,394 L130,394" stroke="${l}" stroke-width="1.4"/>`;
+  } else {
+    out += `<path d="M91,391 L104,391 M116,391 L129,391" stroke="${s}" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<circle cx="102" cy="391" r="1.3" fill="${l}"/><circle cx="118" cy="391" r="1.3" fill="${l}"/>`;
+  }
+  return out;
+}
+
+function drawBottom(piece) {
+  if (!piece || piece.type === 'none') return '';
+  const { c, s } = garment(piece);
+  if (piece.type === 'wide') {
+    return p('M86,186 L134,186 L143,396 L114,396 L110,236 L106,396 L77,396 Z', c, s) +
+      `<path d="M86,193 L134,193" stroke="${s}" stroke-width="1"/>`;
+  }
+  let out = p('M86,186 L134,186 L145,246 L75,246 Z', c, s) + `<path d="M86,193 L134,193" stroke="${s}" stroke-width="1"/>`;
+  if (piece.type === 'pleated') {
+    out += `<path d="M95,193 L88,246 M103,193 L100,246 M110,193 L110,246 M117,193 L120,246 M125,193 L132,246" stroke="${s}" stroke-width=".9" opacity=".8"/>`;
+  }
+  return out;
+}
+
+const TOP_BODY = 'M80,110 Q110,102 140,110 L138,199 Q110,204 82,199 Z';
+const SLEEVE_L = 'M80,112 L70,116 L59,212 L74,214 L84,142 Z';
+const SLEEVE_R = 'M140,112 L150,116 L161,212 L146,214 L136,142 Z';
+
+function drawTop(piece) {
+  if (!piece || piece.type === 'none') return '';
+  const { c, s, l } = garment(piece);
+  if (piece.type === 'vest') {
+    const shirt = '#F7F5F0', shirtS = '#D9D4CA';
+    return p(SLEEVE_L, shirt, shirtS) + p(SLEEVE_R, shirt, shirtS) + p(TOP_BODY, shirt, shirtS) +
+      p('M84,113 Q92,108 100,108 L110,142 L120,108 Q128,108 136,113 L137,199 Q110,204 83,199 Z', c, s) +
+      `<path d="M85,192 L135,192" stroke="${s}" stroke-width="1"/>` +
+      p('M100,104 L110,114 L104,122 L95,111 Z', shirt, shirtS) + p('M120,104 L110,114 L116,122 L125,111 Z', shirt, shirtS);
+  }
+  let out = p(SLEEVE_L, c, s) + p(SLEEVE_R, c, s) + p(TOP_BODY, c, s);
+  out += `<path d="M61,204 L75,206 M159,204 L145,206" stroke="${s}" stroke-width="1"/>`;
+  if (piece.type === 'cardigan') {
+    out += `<path d="M110,114 L110,200" stroke="${s}" stroke-width="1"/>` +
+      [130, 148, 166, 184].map(y => `<circle cx="110" cy="${y}" r="1.8" fill="${s}"/>`).join('') +
+      `<path d="M83,192 L137,192" stroke="${s}" stroke-width="1"/>` +
+      p('M100,104 L110,114 L104,124 L94,112 Z', l, s) + p('M120,104 L110,114 L116,124 L126,112 Z', l, s);
+  } else if (piece.type === 'blouse') {
+    out += `<path d="M110,116 L110,198" stroke="${s}" stroke-width=".8"/>` +
+      p('M100,103 L110,114 L102,126 L92,110 Z', '#FBFAF7', s) + p('M120,103 L110,114 L118,126 L128,110 Z', '#FBFAF7', s);
+  } else if (piece.type === 'sweater') {
+    out += `<path d="M99,106 Q110,116 121,106" fill="none" stroke="${s}" stroke-width="2.4"/>` +
+      `<path d="M83,191 L137,191" stroke="${s}" stroke-width="1"/>` +
+      `<path d="M88,192 L88,200 M96,192 L96,201 M104,192 L104,202 M112,192 L112,202 M120,192 L120,201 M128,192 L128,200" stroke="${s}" stroke-width=".7" opacity=".7"/>`;
+  }
+  return out;
+}
+
+function drawOuter(piece) {
+  if (!piece || piece.type === 'none') return '';
+  const { c, s, l } = garment(piece);
+  if (piece.type === 'cape') {
+    return p('M98,98 L122,98 L125,108 Q152,116 172,228 Q110,238 48,228 Q68,116 95,108 Z', c, s) +
+      `<rect x="99" y="91" width="22" height="15" rx="3" fill="${c}" stroke="${s}" stroke-width="1.2"/>` +
+      `<path d="M110,108 L110,232" stroke="${s}" stroke-width="1"/>` +
+      [122, 148, 174, 200].map(y => `<circle cx="113.5" cy="${y}" r="2.4" fill="${darker(c, .5)}"/>`).join('') +
+      `<rect x="78" y="194" width="19" height="6" rx="1.5" fill="${c}" stroke="${s}" stroke-width="1"/>` +
+      `<rect x="123" y="194" width="19" height="6" rx="1.5" fill="${c}" stroke="${s}" stroke-width="1"/>`;
+  }
+  if (piece.type === 'tweed') {
+    const trim = lighter(c, .6);
+    let out = p('M80,112 L68,118 L57,212 L73,214 L84,146 Z', c, s) + p('M140,112 L152,118 L163,212 L147,214 L136,146 Z', c, s) +
+      p('M78,110 Q92,104 100,106 Q110,116 120,106 Q128,104 142,110 L144,197 L76,197 Z', c, s);
+    out += `<path d="M100,107 Q110,117 120,107 M110,116 L110,197 M77,196 L143,196 M58,206 L74,208 M162,206 L146,208" fill="none" stroke="${trim}" stroke-width="2"/>`;
+    for (let i = 0; i < 26; i++) {
+      const x = 82 + ((i * 37) % 58), y = 122 + ((i * 23) % 70);
+      out += `<circle cx="${x}" cy="${y}" r=".9" fill="${l}"/>`;
+    }
+    out += [132, 156, 180].map(y => `<circle cx="104" cy="${y}" r="2" fill="#D9C27A"/><circle cx="116" cy="${y}" r="2" fill="#D9C27A"/>`).join('');
+    return out;
+  }
+  // trapeze coat
+  return p('M80,112 L68,118 L56,214 L72,216 L84,146 Z', c, s) + p('M140,112 L152,118 L164,214 L148,216 L136,146 Z', c, s) +
+    p('M80,108 Q110,98 140,108 L157,260 Q110,268 63,260 Z', c, s) +
+    p('M98,102 L110,116 L100,128 L88,110 Z', c, s) + p('M122,102 L110,116 L120,128 L132,110 Z', c, s) +
+    [136, 162, 188].map(y => `<circle cx="102" cy="${y}" r="2.2" fill="${s}"/><circle cx="118" cy="${y}" r="2.2" fill="${s}"/>`).join('') +
+    `<path d="M57,207 L72,209 M163,207 L148,209" stroke="${s}" stroke-width="1"/>`;
+}
+
+function drawBag(piece) {
+  if (!piece || piece.type === 'none') return '';
+  const { c, s, l } = garment(piece);
+  if (piece.type === 'shoulder') {
+    return `<path d="M138,112 L84,204" stroke="${s}" stroke-width="2"/>` +
+      `<rect x="62" y="200" width="34" height="24" rx="7" fill="${c}" stroke="${s}" stroke-width="1.2"/>` +
+      `<path d="M62,207 Q79,216 96,207" fill="none" stroke="${s}" stroke-width="1"/><circle cx="79" cy="211" r="1.6" fill="${l}"/>`;
+  }
+  return `<path d="M148,224 Q159,204 170,224" fill="none" stroke="${s}" stroke-width="2.4"/>` +
+    `<rect x="140" y="222" width="38" height="28" rx="5" fill="${c}" stroke="${s}" stroke-width="1.2"/>` +
+    `<path d="M140,231 L178,231" stroke="${s}" stroke-width="1"/><rect x="155" y="229" width="8" height="5" rx="1" fill="${l}" stroke="${s}" stroke-width=".8"/>`;
+}
+
+function drawHat(piece) {
+  if (!piece || piece.type === 'none') return '';
+  const { c, s, l } = garment(piece);
+  if (piece.type === 'beret') {
+    return `<ellipse cx="104" cy="38" rx="36" ry="12" transform="rotate(-9 104 38)" fill="${c}" stroke="${s}" stroke-width="1.2"/>` +
+      `<path d="M78,44 Q106,52 134,38" fill="none" stroke="${s}" stroke-width="1"/><circle cx="101" cy="26" r="2.6" fill="${s}"/>`;
+  }
+  let out = p('M80,54 C80,16 140,16 140,54 Z', c, s) + p('M70,55 Q110,44 150,55 Q110,66 70,55 Z', c, s);
+  for (let i = 0; i < 14; i++) {
+    const x = 88 + ((i * 29) % 44), y = 26 + ((i * 17) % 22);
+    out += `<circle cx="${x}" cy="${y}" r="2.2" fill="none" stroke="${l}" stroke-width=".8"/>`;
+  }
+  return out;
+}
+
+function drawScarf(piece) {
+  const { c, s } = garment(piece);
+  return p('M95,99 Q110,112 125,99 L128,110 Q110,124 92,110 Z', c, s) + p('M112,112 L119,154 L108,154 L106,114 Z', c, s) +
+    `<path d="M109,154 L109,158 M113,154 L113,158 M117,154 L117,158" stroke="${s}" stroke-width="1"/>`;
+}
+
+function drawRibbon(piece) {
+  const { c, s } = garment(piece);
+  return `<g transform="translate(136 44) rotate(12)">` +
+    p('M0,0 L-14,-8 L-14,8 Z', c, s) + p('M0,0 L14,-8 L14,8 Z', c, s) +
+    p('M-2,2 L-7,16 L-3,15 L0,3 Z', c, s) + p('M2,2 L7,16 L3,15 L0,3 Z', c, s) +
+    `<circle cx="0" cy="0" r="3.4" fill="${c}" stroke="${s}" stroke-width="1.2"/></g>`;
+}
+
+// ---- The doll ------------------------------------------------------------
+
+export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
+  const o = { ...DEFAULT_OUTFIT, ...outfit };
+  const extra = o.extra || { type: 'none' };
+  const lip = face.lip || '#D98A9A';
+  const blush = face.blush || '#EBA3B4';
+  const eye = face.eye || null;
+  const handColor = extra.type === 'gloves' ? extra.color : SKIN;
+  const handStroke = extra.type === 'gloves' ? darker(extra.color) : SKIN_LINE;
+  const hideHands = o.outer && o.outer.type === 'cape';
+
+  const parts = [];
+  // back hair
+  parts.push(`<path d="M72,70 C62,16 158,16 148,70 C156,102 160,142 152,170 C144,164 138,156 135,134 L85,134 C82,156 76,164 68,170 C60,142 64,102 72,70 Z" fill="${HAIR}"/>`);
+  // skin
+  parts.push(`<path d="M80,118 L70,170 L65,214 M140,118 L150,170 L155,214" fill="none" stroke="${SKIN}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`);
+  parts.push(p('M88,214 L108,214 L106,300 L102,392 L94,392 L90,300 Z', SKIN, SKIN_LINE));
+  parts.push(p('M112,214 L132,214 L130,300 L126,392 L118,392 L114,300 Z', SKIN, SKIN_LINE));
+  parts.push(`<rect x="102" y="86" width="16" height="26" fill="${SKIN}"/>`);
+  // base slip so the doll is never bare
+  parts.push(p('M81,110 Q110,103 139,110 L136,228 L84,228 Z', '#EDE8E0', '#D8D1C5'));
+  // head + face
+  parts.push(`<ellipse cx="110" cy="62" rx="27" ry="31" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>`);
+  if (eye) parts.push(`<path d="M94,64 Q101,55 108,64 Q101,61 94,64 Z M112,64 Q119,55 126,64 Q119,61 112,64 Z" fill="${eye}" opacity=".9"/>`);
+  parts.push(`<path d="M95,64 q6,4 12,0 M113,64 q6,4 12,0" fill="none" stroke="${HAIR}" stroke-width="1.5" stroke-linecap="round"/>`);
+  parts.push(`<path d="M107,64 l-3,-2.5 M125,64 l2.5,-3" stroke="${HAIR}" stroke-width="1.2" stroke-linecap="round"/>`);
+  parts.push(`<ellipse cx="95" cy="75" rx="6.5" ry="3.8" fill="${blush}" opacity=".6"/><ellipse cx="125" cy="75" rx="6.5" ry="3.8" fill="${blush}" opacity=".6"/>`);
+  parts.push(`<path d="M104,83 Q110,80 116,83 Q110,88 104,83 Z" fill="${lip}"/>`);
+  // clothes
+  parts.push(drawLegs(o.legs));
+  parts.push(drawShoes(o.shoes));
+  parts.push(drawBottom(o.bottom));
+  parts.push(drawTop(o.top));
+  parts.push(drawOuter(o.outer));
+  if (extra.type === 'scarf') parts.push(drawScarf(extra));
+  parts.push(drawBag(o.bag));
+  if (!hideHands) parts.push(`<circle cx="65" cy="220" r="6.5" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/><circle cx="155" cy="220" r="6.5" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/>`);
+  // front hair + bangs
+  parts.push(`<path d="M82,60 C80,24 140,24 138,60 C128,44 118,42 110,47 C101,42 92,46 82,60 Z" fill="${HAIR}"/>`);
+  parts.push(`<path d="M84,56 C76,92 84,122 74,156 C86,146 90,118 92,86 Z M136,56 C144,92 136,122 146,156 C134,146 130,118 128,86 Z" fill="${HAIR}"/>`);
+  parts.push(drawHat(o.hat));
+  if (extra.type === 'ribbon') parts.push(drawRibbon(extra));
+
+  const label = opts.label || 'Paper doll outfit preview';
+  return `<svg viewBox="0 0 220 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}">${parts.join('')}</svg>`;
+}
+
+// ---- Makeup shapes ------------------------------------------------------
+
+export function makeupShape(category, hex) {
+  const c = hex || '#cccccc', s = darker(c, .25), l = lighter(c, .5);
+  const wrap = inner => `<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+  switch (category) {
+    case 'lip':
+      return wrap(`<rect x="22" y="34" width="16" height="20" rx="2" fill="#D7D3CC"/><path d="M23,34 L23,16 Q30,4 37,12 L37,34 Z" fill="${c}" stroke="${s}" stroke-width="1"/><rect x="20" y="32" width="20" height="4" rx="1" fill="#C3BDB3"/>`);
+    case 'nail':
+      return wrap(`<path d="M18,54 L18,22 Q18,6 30,6 Q42,6 42,22 L42,54 Z" fill="${c}" stroke="${s}" stroke-width="1"/><path d="M24,14 Q30,10 33,13" fill="none" stroke="${l}" stroke-width="2" stroke-linecap="round" opacity=".8"/>`);
+    case 'blush':
+      return wrap(`<circle cx="30" cy="30" r="25" fill="#ECE7DF"/><circle cx="30" cy="30" r="20" fill="${c}"/><path d="M17,26 Q30,18 43,26" fill="none" stroke="${l}" stroke-width="2" opacity=".6"/>`);
+    case 'base':
+      return wrap(`<rect x="19" y="18" width="22" height="36" rx="6" fill="${c}" stroke="${s}" stroke-width="1"/><rect x="24" y="8" width="12" height="11" rx="2" fill="#C3BDB3"/>`);
+    case 'brow':
+      return wrap(`<rect x="27" y="10" width="6" height="44" rx="3" fill="#D7D3CC"/><path d="M27,12 L30,4 L33,12 Z" fill="${c}"/><path d="M10,40 Q30,26 50,36" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`);
+    default: // eye
+      return wrap(`<rect x="7" y="7" width="46" height="46" rx="10" fill="#ECE7DF"/><circle cx="30" cy="30" r="17" fill="${c}"/><circle cx="24" cy="24" r="4" fill="${l}" opacity=".7"/>`);
+  }
+}
+
+export function faceSVG(look = {}) {
+  const eye = look.eye || '#D9D2E8';
+  const blush = look.blush || '#EBA3B4';
+  const lip = look.lip || '#D98A9A';
+  const nail = look.nail || null;
+  const nails = nail ? [30, 45, 60, 75, 90].map(x => `<path d="M${x - 5},118 L${x - 5},109 Q${x - 5},103 ${x},103 Q${x + 5},103 ${x + 5},109 L${x + 5},118 Z" fill="${nail}" stroke="${darker(nail, .2)}" stroke-width=".8"/>`).join('') : '';
+  return `<svg viewBox="0 0 120 122" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Makeup look preview">
+    <path d="M22,56 C18,12 102,12 98,56 C104,78 104,96 98,104 L22,104 C16,96 16,78 22,56 Z" fill="${HAIR}"/>
+    <ellipse cx="60" cy="56" rx="31" ry="36" fill="${SKIN}" stroke="${SKIN_LINE}"/>
+    <path d="M37,56 Q47,43 57,56 Q47,52 37,56 Z M63,56 Q73,43 83,56 Q73,52 63,56 Z" fill="${eye}" opacity=".9"/>
+    <path d="M39,56 q8,5 16,0 M65,56 q8,5 16,0" fill="none" stroke="${HAIR}" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="41" cy="69" rx="8" ry="4.5" fill="${blush}" opacity=".6"/><ellipse cx="79" cy="69" rx="8" ry="4.5" fill="${blush}" opacity=".6"/>
+    <path d="M52,79 Q60,75 68,79 Q60,86 52,79 Z" fill="${lip}"/>
+    <path d="M30,48 C32,24 88,24 90,48 C80,34 70,32 60,38 C50,32 40,34 30,48 Z" fill="${HAIR}"/>
+    ${nails}
+  </svg>`;
+}
+
+// ---- Item silhouettes for wishlist placeholders ----------------------------
+
+export const ITEM_TYPES = [
+  ['cardigan', 'Cardigan / knit'], ['blouse', 'Shirt / blouse'], ['outer', 'Jacket / coat'], ['cape', 'Cape'],
+  ['skirt', 'Skirt / skort'], ['trousers', 'Trousers'], ['bag', 'Bag'], ['shoes', 'Shoes'], ['hat', 'Hat'], ['accessory', 'Accessory'], ['beauty', 'Beauty'],
+];
+
+export function itemSVG(type, hex = '#BFD5EC') {
+  const c = hex, s = darker(c), l = lighter(c, .4);
+  const w = inner => `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+  const P = d => `<path d="${d}" fill="${c}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  switch (type) {
+    case 'cardigan':
+      return w(P('M30,18 L42,14 Q50,24 58,14 L70,18 L88,40 L80,50 L72,40 L72,104 L28,104 L28,40 L20,50 L12,40 Z') +
+        `<path d="M50,24 L50,104" stroke="${s}"/>` + [40, 56, 72, 88].map(y => `<circle cx="50" cy="${y}" r="2" fill="${s}"/>`).join('') +
+        `<path d="M42,14 L50,24 L44,32 L36,20 Z M58,14 L50,24 L56,32 L64,20 Z" fill="${l}" stroke="${s}"/>`);
+    case 'blouse':
+      return w(P('M30,18 L42,14 L50,22 L58,14 L70,18 L90,44 L80,52 L72,42 L72,104 L28,104 L28,42 L20,52 L10,44 Z') +
+        `<path d="M42,14 L50,22 L44,32 L35,18 Z M58,14 L50,22 L56,32 L65,18 Z" fill="#fff" stroke="${s}"/><path d="M50,24 L50,104" stroke="${s}"/>`);
+    case 'outer':
+      return w(P('M28,16 L42,12 L50,30 L58,12 L72,16 L90,100 L74,102 L72,60 L72,108 L28,108 L28,60 L26,102 L10,100 Z') +
+        `<path d="M42,12 L50,30 L40,44 L34,20 Z M58,12 L50,30 L60,44 L66,20 Z" fill="${l}" stroke="${s}"/>` +
+        [58, 74, 90].map(y => `<circle cx="44" cy="${y}" r="2" fill="${s}"/><circle cx="56" cy="${y}" r="2" fill="${s}"/>`).join(''));
+    case 'cape':
+      return w(P('M42,16 L58,16 L60,26 Q84,34 94,98 Q50,108 6,98 Q16,34 40,26 Z') +
+        `<rect x="41" y="10" width="18" height="14" rx="3" fill="${c}" stroke="${s}"/><path d="M50,26 L50,104" stroke="${s}"/>` +
+        [40, 58, 76].map(y => `<circle cx="53" cy="${y}" r="2.4" fill="${s}"/>`).join(''));
+    case 'skirt':
+      return w(P('M30,24 L70,24 L84,92 L16,92 Z') + `<path d="M30,32 L70,32" stroke="${s}"/><path d="M42,32 L36,92 M50,32 L50,92 M58,32 L64,92" stroke="${s}" opacity=".6"/>`);
+    case 'trousers':
+      return w(P('M30,12 L70,12 L80,110 L56,110 L50,46 L44,110 L20,110 Z') + `<path d="M30,20 L70,20" stroke="${s}"/>`);
+    case 'bag':
+      return w(`<path d="M34,46 Q50,14 66,46" fill="none" stroke="${s}" stroke-width="4"/>` + P('M18,46 L82,46 L86,96 Q86,100 82,100 L18,100 Q14,100 14,96 Z') +
+        `<path d="M16,60 L84,60" stroke="${s}"/><rect x="44" y="56" width="12" height="9" rx="2" fill="${l}" stroke="${s}"/>`);
+    case 'shoes':
+      return w(P('M16,70 L44,70 Q60,72 62,86 L62,92 L14,92 Q10,80 16,70 Z') + P('M46,48 L74,48 Q90,50 92,64 L92,70 L44,70 Q40,58 46,48 Z') +
+        `<path d="M20,78 L44,78 M50,56 L74,56" stroke="${s}" stroke-width="2.4" stroke-linecap="round"/>`);
+    case 'hat':
+      return w(`<ellipse cx="50" cy="62" rx="40" ry="14" fill="${c}" stroke="${s}" stroke-width="1.4"/><path d="M16,62 Q50,76 84,58" fill="none" stroke="${s}"/><circle cx="48" cy="46" r="3" fill="${s}"/>`);
+    case 'beauty':
+      return w(`<rect x="38" y="56" width="24" height="46" rx="3" fill="#D7D3CC"/><path d="M40,56 L40,26 Q50,8 60,20 L60,56 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/><rect x="35" y="52" width="30" height="7" rx="2" fill="#C3BDB3"/>`);
+    default: // accessory: a bow
+      return w(`<g transform="translate(50 54)">${P('M0,0 L-30,-18 L-30,18 Z')}${P('M0,0 L30,-18 L30,18 Z')}${P('M-3,3 L-14,40 L-6,38 L0,5 Z')}${P('M3,3 L14,40 L6,38 L0,5 Z')}<circle r="7" fill="${c}" stroke="${s}" stroke-width="1.4"/></g>`);
+  }
+}
+
+export const LOGO = `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <circle cx="20" cy="20" r="19" fill="#DCD2F0"/>
+  <g transform="translate(20 21)">
+    <path d="M0,0 L-11,-7 L-11,7 Z" fill="#27304A"/><path d="M0,0 L11,-7 L11,7 Z" fill="#27304A"/>
+    <path d="M-1.5,1.5 L-5,11 L-2,10 L0,2 Z M1.5,1.5 L5,11 L2,10 L0,2 Z" fill="#27304A"/>
+    <circle r="2.8" fill="#BFD5EC" stroke="#27304A" stroke-width="1.2"/>
+  </g>
+</svg>`;

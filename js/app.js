@@ -1,0 +1,917 @@
+import * as db from './db.js';
+import {
+  dollSVG, faceSVG, makeupShape, itemSVG, SLOTS, DEFAULT_OUTFIT, NEUTRALS, ITEM_TYPES,
+  optionLabel, LOGO,
+} from './art.js';
+import { DRAPE_SETS, seedRecords } from './seed.js';
+
+// ---------- helpers ----------
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const main = $('#main');
+const modal = $('#modal');
+const normHex = h => {
+  let v = String(h || '').trim().toUpperCase();
+  if (!v.startsWith('#')) v = '#' + v;
+  return /^#[0-9A-F]{6}$/.test(v) ? v : null;
+};
+const safeUrl = u => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2200);
+}
+
+function openModal({ title, body, foot = '', wide = false }) {
+  modal.className = 'modal' + (wide ? ' wide' : '');
+  modal.innerHTML = `
+    <div class="modal-head"><h2>${esc(title)}</h2>
+      <button class="icon-btn" data-close aria-label="Close">${ICON.x}</button></div>
+    <div class="modal-body">${body}</div>
+    ${foot ? `<div class="modal-foot">${foot}</div>` : ''}`;
+  $('[data-close]', modal).onclick = closeModal;
+  if (!modal.open) modal.showModal();
+  return modal;
+}
+function closeModal() { if (modal.open) modal.close(); }
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+function pickFile({ multiple = false, accept = 'image/*' } = {}) {
+  return new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.multiple = multiple;
+    input.onchange = () => resolve([...input.files]);
+    input.click();
+  });
+}
+
+async function savePhoto(file) {
+  const blob = await db.resizeImage(file);
+  const id = 'img-' + db.uid();
+  await db.putBlob(id, blob);
+  return id;
+}
+
+async function removePhoto(id) {
+  if (!id) return;
+  db.forgetBlobUrl(id);
+  await db.delBlob(id);
+}
+
+const ICON = {
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+};
+
+async function colorBook() {
+  const palette = await db.all('color');
+  const named = [...palette, ...NEUTRALS];
+  return hex => {
+    const h = (hex || '').toUpperCase();
+    const hit = named.find(c => (c.hex || '').toUpperCase() === h);
+    return hit ? hit.name : h;
+  };
+}
+
+// ---------- state + routing ----------
+const TABS = [
+  ['colors', 'Colors'], ['makeup', 'Makeup'], ['brands', 'Brands'],
+  ['wishlist', 'Wishlist'], ['mood', 'Moodboard'], ['formulas', 'Formulas'],
+];
+const state = {
+  colors: { set: 'My palette', slot: 'A', A: { name: 'Powder blue', hex: '#B7CDE8' }, B: { name: 'Black', hex: '#111114' }, selfie: null },
+  makeup: { cat: 'all' },
+  brands: { q: '', tag: 'All' },
+  wishlist: { status: 'all' },
+  mood: { tag: 'All' },
+};
+let renderToken = 0;
+
+function currentRoute() {
+  const r = location.hash.replace('#', '');
+  return TABS.some(t => t[0] === r) ? r : 'colors';
+}
+
+async function render() {
+  const route = currentRoute();
+  $$('.tab').forEach(a => a.setAttribute('aria-current', a.dataset.route === route ? 'page' : 'false'));
+  const token = ++renderToken;
+  const views = { colors: viewColors, makeup: viewMakeup, brands: viewBrands, wishlist: viewWishlist, mood: viewMood, formulas: viewFormulas };
+  await views[route](token);
+}
+const stale = token => token !== renderToken;
+
+// =====================================================================
+// COLORS
+// =====================================================================
+async function viewColors(token) {
+  const s = state.colors;
+  const [palette, selfies] = await Promise.all([db.all('color'), db.all('selfie')]);
+  if (stale(token)) return;
+  if (!s.selfie || !selfies.some(x => x.id === s.selfie)) s.selfie = selfies.length ? selfies[selfies.length - 1].id : null;
+  const selfie = selfies.find(x => x.id === s.selfie);
+  const photoUrl = selfie ? await db.blobUrl(selfie.photoId) : null;
+  const thumbs = await Promise.all(selfies.map(async x => ({ id: x.id, url: await db.blobUrl(x.photoId) })));
+  if (stale(token)) return;
+
+  const verdictOf = hex => (palette.find(c => c.hex.toUpperCase() === hex.toUpperCase()) || {}).verdict;
+  const sets = { 'My palette': palette.filter(c => c.verdict !== 'avoid').map(c => [c.name, c.hex]), ...DRAPE_SETS };
+  const setColors = sets[s.set] || [];
+
+  const panel = key => {
+    const c = s[key];
+    const tf = selfie ? `transform: scale(${selfie.zoom || 1}) translate(${selfie.x || 0}%, ${selfie.y || 0}%)` : '';
+    const v = verdictOf(c.hex);
+    return `
+      <div>
+        <button class="drape-panel ${s.slot === key ? 'active' : ''}" data-slot="${key}" aria-label="Drape ${key}: ${esc(c.name)}">
+          <div class="drape-frame">
+            ${photoUrl ? `<img src="${photoUrl}" alt="" style="${tf}">` : `<div style="position:absolute;inset:10% 18% auto;">${faceSVG({})}</div>`}
+            <svg class="cloth" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,64 C20,61 36,67 50,76 C64,67 80,61 100,64 L100,100 L0,100 Z" fill="${c.hex}"/>
+              <path d="M30,74 C34,84 36,92 35,100 M70,74 C66,84 64,92 65,100" stroke="rgba(0,0,0,.08)" stroke-width=".6" fill="none"/>
+            </svg>
+            <div class="ring" style="box-shadow: inset 0 0 0 7px ${c.hex}"></div>
+          </div>
+        </button>
+        <div class="drape-meta"><span><b>${esc(c.name)}</b></span><span class="hint">${c.hex}</span></div>
+        <div class="drape-actions">
+          <button class="btn small ${v === 'good' ? '' : 'ghost'}" data-verdict="good" data-key="${key}">Suits me</button>
+          <button class="btn small ${v === 'avoid' ? '' : 'ghost'}" data-verdict="avoid" data-key="${key}">Not for me</button>
+        </div>
+      </div>`;
+  };
+
+  const group = (verdict, title, sub) => {
+    const list = palette.filter(c => c.verdict === verdict);
+    return `<div class="palette-group">
+      <div class="section-head"><div><h3>${title}</h3><p>${sub}</p></div></div>
+      ${list.length ? `<div class="palette-cards">${list.map(c => `
+        <button class="card palette-card" data-color="${c.id}">
+          <div class="chipcolor" style="background:${c.hex}"></div>
+          <div class="info">${esc(c.name)}<small>${c.hex}${c.note ? ' · ' + esc(c.note) : ''}</small></div>
+        </button>`).join('')}</div>` : `<p class="hint">Nothing here yet.</p>`}
+    </div>`;
+  };
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div><span class="eyebrow">Personal colour</span><h1>Colors</h1>
+      <p>Drape two colours next to your face and compare. Mark what suits you and your palette builds itself.</p></div>
+    </div>
+    <div class="drape-layout">
+      <div class="card drape-stage">
+        <div class="selfie-strip">
+          ${thumbs.map(t => `<button class="selfie-thumb ${t.id === s.selfie ? 'on' : ''}" data-selfie="${t.id}" aria-label="Use this selfie"><img src="${t.url}" alt=""></button>`).join('')}
+          <button class="add-round" id="add-selfie" aria-label="Add a selfie">+</button>
+        </div>
+        <p class="hint" style="margin:6px 0 12px">${selfies.length ? 'Tap a panel, then tap a colour to drape it.' : 'Add a selfie in daylight, without filters. It stays on this device only.'}</p>
+        <div class="drape-pair">${panel('A')}${panel('B')}</div>
+        ${selfie ? `
+        <details class="adjust">
+          <summary>Adjust photo</summary>
+          <div style="display:grid;gap:8px;margin-top:10px">
+            <label class="slider-row">Zoom <input type="range" min="1" max="2.5" step="0.05" value="${selfie.zoom || 1}" data-adj="zoom"></label>
+            <label class="slider-row">Left/right <input type="range" min="-30" max="30" step="1" value="${selfie.x || 0}" data-adj="x"></label>
+            <label class="slider-row">Up/down <input type="range" min="-30" max="30" step="1" value="${selfie.y || 0}" data-adj="y"></label>
+            <div><button class="btn small danger" id="del-selfie">Delete this selfie</button></div>
+          </div>
+        </details>` : ''}
+      </div>
+      <div class="card swatch-tray">
+        <div class="chips" style="margin-bottom:14px">
+          ${Object.keys(sets).map(k => `<button class="chip ${k === s.set ? 'on' : ''}" data-set="${esc(k)}">${esc(k)}</button>`).join('')}
+        </div>
+        <div class="swatches">
+          ${setColors.map(([name, hex]) => {
+            const v = verdictOf(hex);
+            return `<button class="sw ${v === 'good' ? 'mark-good' : v === 'avoid' ? 'mark-avoid' : ''}" style="background:${hex}" data-hex="${hex}" data-name="${esc(name)}" title="${esc(name)}" aria-label="${esc(name)}"></button>`;
+          }).join('') || '<p class="hint">No colours yet.</p>'}
+        </div>
+        <div class="field" style="margin:16px 0 0">
+          <label for="custom-hex">Try any colour</label>
+          <div class="color-input-row">
+            <input type="color" id="custom-hex" value="#C8B8E0">
+            <button class="btn small ghost" id="try-custom">Drape it</button>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:12px">Green dot = suits you, red dot = not for you.</p>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="section-head"><div><h2>My palette</h2></div>
+        <button class="btn small" id="add-color">${ICON.plus} Add colour</button></div>
+      ${group('good', 'Suits me', 'Wear these near your face')}
+      ${group('maybe', 'Maybe', 'Works with a little help')}
+      ${group('avoid', 'Not for me', 'Keep away from the face')}
+    </section>`;
+
+  // events
+  $$('[data-slot]').forEach(b => b.onclick = () => { s.slot = b.dataset.slot; render(); });
+  $$('[data-set]').forEach(b => b.onclick = () => { s.set = b.dataset.set; render(); });
+  $$('.sw').forEach(b => b.onclick = () => {
+    s[s.slot] = { name: b.dataset.name, hex: b.dataset.hex };
+    s.slot = s.slot === 'A' ? 'B' : 'A';
+    render();
+  });
+  $('#try-custom').onclick = () => {
+    const hex = normHex($('#custom-hex').value);
+    s[s.slot] = { name: 'Custom', hex };
+    s.slot = s.slot === 'A' ? 'B' : 'A';
+    render();
+  };
+  $$('[data-selfie]').forEach(b => b.onclick = () => { s.selfie = b.dataset.selfie; render(); });
+  $('#add-selfie').onclick = async () => {
+    const [file] = await pickFile();
+    if (!file) return;
+    const photoId = await savePhoto(file);
+    const rec = await db.put({ kind: 'selfie', photoId, zoom: 1, x: 0, y: 0 });
+    s.selfie = rec.id;
+    render();
+  };
+  $$('[data-verdict]').forEach(b => b.onclick = async () => {
+    const c = s[b.dataset.key];
+    const existing = palette.find(p => p.hex.toUpperCase() === c.hex.toUpperCase());
+    if (existing) {
+      existing.verdict = b.dataset.verdict;
+      await db.put(existing);
+    } else {
+      await db.put({ kind: 'color', name: c.name === 'Custom' ? c.hex : c.name, hex: c.hex.toUpperCase(), verdict: b.dataset.verdict, note: '' });
+    }
+    toast(b.dataset.verdict === 'good' ? 'Added to “Suits me”' : 'Added to “Not for me”');
+    render();
+  });
+  if (selfie) {
+    $$('[data-adj]').forEach(r => {
+      r.oninput = () => {
+        selfie[r.dataset.adj] = Number(r.value);
+        $$('.drape-frame img').forEach(img => { img.style.transform = `scale(${selfie.zoom || 1}) translate(${selfie.x || 0}%, ${selfie.y || 0}%)`; });
+      };
+      r.onchange = () => db.put(selfie);
+    });
+    $('#del-selfie').onclick = async () => {
+      if (!confirm('Delete this selfie from this device?')) return;
+      await removePhoto(selfie.photoId);
+      await db.del(selfie.id);
+      s.selfie = null;
+      render();
+    };
+  }
+  $('#add-color').onclick = () => colorModal({ name: '', hex: '#C8B8E0', verdict: 'good', note: '' });
+  $$('[data-color]').forEach(b => b.onclick = () => colorModal(palette.find(c => c.id === b.dataset.color)));
+}
+
+function colorModal(rec) {
+  const isNew = !rec.id;
+  openModal({
+    title: isNew ? 'Add a colour' : 'Edit colour',
+    body: `
+      <div class="field"><label for="c-name">Name</label><input type="text" id="c-name" value="${esc(rec.name)}" placeholder="e.g. Dusty lilac"></div>
+      <div class="field"><label for="c-hex">Colour</label>
+        <div class="color-input-row"><input type="color" id="c-pick" value="${rec.hex}" aria-label="Pick colour"><input type="text" id="c-hex" value="${rec.hex}"></div></div>
+      <div class="field"><label for="c-verdict">Verdict</label>
+        <select id="c-verdict">${[['good', 'Suits me'], ['maybe', 'Maybe'], ['avoid', 'Not for me']].map(([v, l]) => `<option value="${v}" ${rec.verdict === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="field"><label for="c-note">Note</label><input type="text" id="c-note" value="${esc(rec.note)}"></div>
+      <p class="error" id="c-err" hidden></p>`,
+    foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="c-del">Delete</button>'}<button class="btn" id="c-save">Save</button>`,
+  });
+  $('#c-pick').oninput = e => { $('#c-hex').value = e.target.value.toUpperCase(); };
+  $('#c-hex').oninput = e => { const h = normHex(e.target.value); if (h) $('#c-pick').value = h; };
+  $('#c-save').onclick = async () => {
+    const hex = normHex($('#c-hex').value);
+    if (!hex) { const er = $('#c-err'); er.textContent = 'Enter a colour like #C8B8E0.'; er.hidden = false; return; }
+    Object.assign(rec, { kind: 'color', name: $('#c-name').value.trim() || hex, hex, verdict: $('#c-verdict').value, note: $('#c-note').value.trim() });
+    await db.put(rec);
+    closeModal(); render();
+  };
+  if (!isNew) $('#c-del').onclick = async () => { await db.del(rec.id); closeModal(); render(); };
+}
+
+// =====================================================================
+// MAKEUP
+// =====================================================================
+const MK_CATS = [['lip', 'Lips'], ['eye', 'Eyes'], ['blush', 'Blush'], ['nail', 'Nails'], ['base', 'Base'], ['brow', 'Brows']];
+const catLabel = c => (MK_CATS.find(x => x[0] === c) || [c, c])[1];
+
+async function viewMakeup(token) {
+  const s = state.makeup;
+  const [items, looks] = await Promise.all([db.all('makeup'), db.all('look')]);
+  if (stale(token)) return;
+  const shown = s.cat === 'all' ? items : items.filter(i => i.category === s.cat);
+  const byId = Object.fromEntries(items.map(i => [i.id, i]));
+  const lookColors = l => Object.fromEntries(Object.entries(l.items || {}).map(([k, id]) => [k, byId[id] && byId[id].hex]));
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div><span class="eyebrow">Beauty</span><h1>Makeup</h1>
+      <p>Your own palettes for lips, eyes, blush and nails. Save combinations as looks.</p></div>
+      <div class="btn-row"><button class="btn" id="add-mk">${ICON.plus} Add colour</button><button class="btn ghost" id="add-look">New look</button></div>
+    </div>
+    <div class="chips" style="margin-bottom:16px">
+      <button class="chip ${s.cat === 'all' ? 'on' : ''}" data-cat="all">All</button>
+      ${MK_CATS.map(([k, l]) => `<button class="chip ${s.cat === k ? 'on' : ''}" data-cat="${k}">${l}</button>`).join('')}
+    </div>
+    ${shown.length ? `<div class="grid grid-cards">${shown.map(i => `
+      <button class="card mk-card" data-mk="${i.id}">
+        ${makeupShape(i.category, i.hex)}
+        <div><div class="name">${esc(i.name)}</div>
+          <div class="sub">${esc([i.brand, catLabel(i.category)].filter(Boolean).join(' · '))}</div>
+          <div style="margin-top:5px"><span class="pill ${i.owned ? 'blue' : 'lav'}">${i.owned ? 'Owned' : 'To try'}</span></div></div>
+      </button>`).join('')}</div>`
+      : `<div class="empty">${makeupShape(s.cat === 'all' ? 'lip' : s.cat, '#E8A9BD')}<p>No ${s.cat === 'all' ? 'makeup' : catLabel(s.cat).toLowerCase()} yet.</p></div>`}
+
+    <section class="section">
+      <div class="section-head"><div><h2>Looks</h2><p>Lip + eyes + blush + nails, saved together</p></div></div>
+      ${looks.length ? `<div class="grid grid-small">${looks.map(l => `
+        <button class="card look-card" data-look="${l.id}">${faceSVG(lookColors(l))}<div>${esc(l.name)}</div>${l.note ? `<div class="hint">${esc(l.note)}</div>` : ''}</button>`).join('')}</div>`
+      : '<p class="hint">No looks yet.</p>'}
+    </section>`;
+
+  $$('[data-cat]').forEach(b => b.onclick = () => { s.cat = b.dataset.cat; render(); });
+  $('#add-mk').onclick = () => makeupModal({ category: s.cat === 'all' ? 'lip' : s.cat, name: '', brand: '', hex: '#D4808F', owned: true, url: '', note: '' });
+  $$('[data-mk]').forEach(b => b.onclick = () => makeupModal(byId[b.dataset.mk]));
+  $('#add-look').onclick = () => lookModal({ name: '', items: {}, note: '' }, items);
+  $$('[data-look]').forEach(b => b.onclick = () => lookModal(looks.find(l => l.id === b.dataset.look), items));
+}
+
+function makeupModal(rec) {
+  const isNew = !rec.id;
+  const hasDropper = 'EyeDropper' in window;
+  openModal({
+    title: isNew ? 'Add a makeup colour' : 'Edit makeup colour',
+    body: `
+      <div class="field-row">
+        <div class="field"><label for="m-cat">Category</label><select id="m-cat">${MK_CATS.map(([k, l]) => `<option value="${k}" ${rec.category === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="field"><label for="m-owned">Status</label><select id="m-owned"><option value="1" ${rec.owned ? 'selected' : ''}>Owned</option><option value="0" ${!rec.owned ? 'selected' : ''}>To try</option></select></div>
+      </div>
+      <div class="field"><label for="m-name">Product / shade</label><input type="text" id="m-name" value="${esc(rec.name)}" placeholder="e.g. Juicy Lasting Tint – Peony Ballet"></div>
+      <div class="field"><label for="m-brand">Brand</label><input type="text" id="m-brand" value="${esc(rec.brand)}"></div>
+      <div class="field"><label for="m-hex">Colour</label>
+        <div class="color-input-row" style="flex-wrap:wrap">
+          <span id="m-preview" style="width:46px;height:46px">${makeupShape(rec.category, rec.hex)}</span>
+          <input type="color" id="m-pick" value="${rec.hex}" aria-label="Pick colour">
+          <input type="text" id="m-hex" value="${rec.hex}">
+          <button class="btn small ghost" id="m-photo" type="button">Pick from photo</button>
+          ${hasDropper ? '<button class="btn small ghost" id="m-drop" type="button">Eyedropper</button>' : ''}
+        </div>
+        <div class="pick-photo" id="m-canvas-wrap" hidden><p class="hint">Tap the photo where the colour is.</p><canvas id="m-canvas"></canvas></div>
+      </div>
+      <div class="field"><label for="m-url">Link</label><input type="url" id="m-url" value="${esc(rec.url)}" placeholder="https://"></div>
+      <div class="field"><label for="m-note">Note</label><textarea id="m-note">${esc(rec.note)}</textarea></div>
+      <p class="error" id="m-err" hidden></p>`,
+    foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="m-del">Delete</button>'}<button class="btn" id="m-save">Save</button>`,
+  });
+  const setHex = h => {
+    const v = normHex(h); if (!v) return;
+    $('#m-hex').value = v; $('#m-pick').value = v;
+    $('#m-preview').innerHTML = makeupShape($('#m-cat').value, v);
+  };
+  $('#m-pick').oninput = e => setHex(e.target.value);
+  $('#m-hex').oninput = e => setHex(e.target.value);
+  $('#m-cat').onchange = () => setHex($('#m-hex').value);
+  if (hasDropper) $('#m-drop').onclick = async () => { try { const r = await new window.EyeDropper().open(); setHex(r.sRGBHex); } catch (e) { /* cancelled */ } };
+  $('#m-photo').onclick = async () => {
+    const [file] = await pickFile();
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const cv = $('#m-canvas');
+      const scale = Math.min(1, 900 / img.width);
+      cv.width = img.width * scale; cv.height = img.height * scale;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      $('#m-canvas-wrap').hidden = false;
+      cv.onclick = e => {
+        const r = cv.getBoundingClientRect();
+        const x = Math.round((e.clientX - r.left) * cv.width / r.width);
+        const y = Math.round((e.clientY - r.top) * cv.height / r.height);
+        const d = ctx.getImageData(Math.max(0, x - 2), Math.max(0, y - 2), 5, 5).data;
+        let R = 0, G = 0, B = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
+        setHex('#' + [R, G, B].map(v => Math.round(v / n).toString(16).padStart(2, '0')).join(''));
+      };
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+  $('#m-save').onclick = async () => {
+    const name = $('#m-name').value.trim();
+    if (!name) { const er = $('#m-err'); er.textContent = 'Give it a name first.'; er.hidden = false; return; }
+    Object.assign(rec, {
+      kind: 'makeup', category: $('#m-cat').value, owned: $('#m-owned').value === '1', name,
+      brand: $('#m-brand').value.trim(), hex: normHex($('#m-hex').value) || rec.hex, url: safeUrl($('#m-url').value), note: $('#m-note').value.trim(),
+    });
+    await db.put(rec); closeModal(); render();
+  };
+  if (!isNew) $('#m-del').onclick = async () => { if (!confirm('Delete this colour?')) return; await db.del(rec.id); closeModal(); render(); };
+}
+
+function lookModal(rec, items) {
+  const isNew = !rec.id;
+  const cats = ['eye', 'blush', 'lip', 'nail'];
+  const byId = Object.fromEntries(items.map(i => [i.id, i]));
+  const current = { ...(rec.items || {}) };
+  const colors = () => Object.fromEntries(Object.entries(current).map(([k, id]) => [k, byId[id] && byId[id].hex]));
+  openModal({
+    title: isNew ? 'New look' : 'Edit look',
+    body: `
+      <div style="display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:start">
+        <div id="look-face" style="background:#F6F1E8;border-radius:14px;padding:8px">${faceSVG(colors())}</div>
+        <div>
+          <div class="field"><label for="l-name">Name</label><input type="text" id="l-name" value="${esc(rec.name)}" placeholder="e.g. Office pink"></div>
+          ${cats.map(c => `<div class="field"><label for="l-${c}">${catLabel(c)}</label>
+            <select id="l-${c}" data-lcat="${c}"><option value="">None</option>
+            ${items.filter(i => i.category === c).map(i => `<option value="${i.id}" ${current[c] === i.id ? 'selected' : ''}>${esc(i.name)}${i.brand ? ' – ' + esc(i.brand) : ''}</option>`).join('')}</select></div>`).join('')}
+          <div class="field"><label for="l-note">Note</label><input type="text" id="l-note" value="${esc(rec.note)}"></div>
+          <p class="error" id="l-err" hidden></p>
+        </div>
+      </div>`,
+    foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="l-del">Delete</button>'}<button class="btn" id="l-save">Save look</button>`,
+  });
+  $$('[data-lcat]').forEach(sel => sel.onchange = () => {
+    if (sel.value) current[sel.dataset.lcat] = sel.value; else delete current[sel.dataset.lcat];
+    $('#look-face').innerHTML = faceSVG(colors());
+  });
+  $('#l-save').onclick = async () => {
+    const name = $('#l-name').value.trim();
+    if (!name) { const er = $('#l-err'); er.textContent = 'Give the look a name.'; er.hidden = false; return; }
+    Object.assign(rec, { kind: 'look', name, items: current, note: $('#l-note').value.trim() });
+    await db.put(rec); closeModal(); render();
+  };
+  if (!isNew) $('#l-del').onclick = async () => { if (!confirm('Delete this look?')) return; await db.del(rec.id); closeModal(); render(); };
+}
+
+// =====================================================================
+// BRANDS
+// =====================================================================
+async function viewBrands(token) {
+  const s = state.brands;
+  const brands = await db.all('brand');
+  if (stale(token)) return;
+  const tags = ['All', ...new Set(brands.flatMap(b => b.tags || []))];
+  if (!tags.includes(s.tag)) s.tag = 'All';
+  const q = s.q.toLowerCase();
+  const shown = brands.filter(b => (s.tag === 'All' || (b.tags || []).includes(s.tag)) &&
+    (!q || [b.name, b.goodFor, ...(b.products || []).map(p => p.name)].join(' ').toLowerCase().includes(q)));
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div><span class="eyebrow">Shopping</span><h1>Brands</h1>
+      <p>Where to buy what, your size at each brand, and the pieces worth getting.</p></div>
+      <button class="btn" id="add-brand">${ICON.plus} Add brand</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px">
+      <input type="search" class="search" id="brand-q" placeholder="Search brands or products" value="${esc(s.q)}" aria-label="Search brands">
+      <div class="chips">${tags.map(t => `<button class="chip ${t === s.tag ? 'on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    </div>
+    ${shown.length ? `<div class="grid grid-cards brands-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${shown.map(b => `
+      <article class="card brand-card">
+        <div class="top"><h3>${esc(b.name)}</h3><span class="tier">${esc(b.tier || '')}</span></div>
+        ${b.goodFor ? `<div>${esc(b.goodFor)}</div>` : ''}
+        ${(b.tags || []).length ? `<div class="chips">${b.tags.map(t => `<span class="pill grey">${esc(t)}</span>`).join('')}</div>` : ''}
+        ${b.mySize || b.fitNote ? `<div class="kv">${b.mySize ? `<div><span>My size:</span> ${esc(b.mySize)}</div>` : ''}${b.fitNote ? `<div><span>Fit:</span> ${esc(b.fitNote)}</div>` : ''}</div>` : ''}
+        ${(b.products || []).length ? `<ul class="product-list">${b.products.map(p => `<li>
+            ${safeUrl(p.url) ? `<a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(p.name)}</a>` : `<span>${esc(p.name)}</span>`}
+            <span class="price">${esc(p.price || '')}</span></li>`).join('')}</ul>` : ''}
+        <div class="btn-row" style="margin-top:auto">
+          ${safeUrl(b.url) ? `<a class="btn small ghost" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener">${ICON.link} Visit</a>` : ''}
+          <button class="btn small ghost" data-brand="${b.id}">Edit</button>
+        </div>
+      </article>`).join('')}</div>` : '<div class="empty"><p>No brands match.</p></div>'}`;
+
+  const qInput = $('#brand-q');
+  qInput.oninput = () => { s.q = qInput.value; clearTimeout(qInput._t); qInput._t = setTimeout(async () => { await render(); const n = $('#brand-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
+  $$('[data-tag]').forEach(b => b.onclick = () => { s.tag = b.dataset.tag; render(); });
+  $('#add-brand').onclick = () => brandModal({ name: '', url: '', tier: '€€', tags: [], goodFor: '', mySize: '', fitNote: '', products: [] });
+  $$('[data-brand]').forEach(b => b.onclick = () => brandModal(brands.find(x => x.id === b.dataset.brand)));
+}
+
+function brandModal(rec) {
+  const isNew = !rec.id;
+  const productRow = (p = {}) => `<div class="product-row" data-note="${esc(p.note || '')}">
+    <input type="text" placeholder="Product" value="${esc(p.name || '')}" data-f="name" aria-label="Product name">
+    <input type="url" placeholder="Link" value="${esc(p.url || '')}" data-f="url" aria-label="Product link">
+    <input type="text" placeholder="Price" value="${esc(p.price || '')}" data-f="price" aria-label="Price">
+    <button type="button" data-rm aria-label="Remove product">×</button></div>`;
+  openModal({
+    title: isNew ? 'Add a brand' : `Edit ${rec.name}`,
+    body: `
+      <div class="field-row">
+        <div class="field"><label for="b-name">Brand</label><input type="text" id="b-name" value="${esc(rec.name)}"></div>
+        <div class="field"><label for="b-tier">Price level</label><select id="b-tier">${['€', '€€', '€€€'].map(t => `<option ${rec.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label for="b-url">Website</label><input type="url" id="b-url" value="${esc(rec.url)}" placeholder="https://"></div>
+      <div class="field"><label for="b-good">Good for</label><input type="text" id="b-good" value="${esc(rec.goodFor)}" placeholder="e.g. collar knits, skorts"></div>
+      <div class="field"><label for="b-tags">Tags</label><input type="text" id="b-tags" value="${esc((rec.tags || []).join(', '))}" placeholder="Knitwear, Bags, Petite"><span class="hint">Separate with commas</span></div>
+      <div class="field-row">
+        <div class="field"><label for="b-size">My size</label><input type="text" id="b-size" value="${esc(rec.mySize)}" placeholder="e.g. S / EU 34 / Petite 6"></div>
+        <div class="field"><label for="b-fit">Fit notes</label><input type="text" id="b-fit" value="${esc(rec.fitNote)}" placeholder="e.g. sleeves run long"></div>
+      </div>
+      <div class="field"><label>Products worth buying</label><div id="b-products">${(rec.products || []).map(productRow).join('')}</div>
+        <button type="button" class="btn small ghost" id="b-add-prod" style="justify-self:start">${ICON.plus} Add product</button></div>
+      <p class="error" id="b-err" hidden></p>`,
+    foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="b-del">Delete</button>'}<button class="btn" id="b-save">Save</button>`,
+  });
+  const wire = () => $$('[data-rm]').forEach(x => x.onclick = () => x.parentElement.remove());
+  wire();
+  $('#b-add-prod').onclick = () => { $('#b-products').insertAdjacentHTML('beforeend', productRow()); wire(); };
+  $('#b-save').onclick = async () => {
+    const name = $('#b-name').value.trim();
+    if (!name) { const er = $('#b-err'); er.textContent = 'Enter the brand name.'; er.hidden = false; return; }
+    const products = $$('.product-row').map(r => ({
+      name: $('[data-f=name]', r).value.trim(), url: safeUrl($('[data-f=url]', r).value), price: $('[data-f=price]', r).value.trim(), note: r.dataset.note || '',
+    })).filter(p => p.name);
+    Object.assign(rec, {
+      kind: 'brand', name, tier: $('#b-tier').value, url: safeUrl($('#b-url').value), goodFor: $('#b-good').value.trim(),
+      tags: $('#b-tags').value.split(',').map(t => t.trim()).filter(Boolean), mySize: $('#b-size').value.trim(), fitNote: $('#b-fit').value.trim(), products,
+    });
+    await db.put(rec); closeModal(); render();
+  };
+  if (!isNew) $('#b-del').onclick = async () => { if (!confirm(`Delete ${rec.name}?`)) return; await db.del(rec.id); closeModal(); render(); };
+}
+
+// =====================================================================
+// WISHLIST
+// =====================================================================
+const STATUSES = [['thinking', 'Thinking'], ['want', 'Want'], ['bought', 'Bought']];
+const statusPill = st => `<span class="pill ${st === 'bought' ? 'blue' : st === 'want' ? 'rose' : 'lav'}">${(STATUSES.find(x => x[0] === st) || ['', st])[1]}</span>`;
+
+async function wishImage(w) {
+  if (w.photoId) {
+    const u = await db.blobUrl(w.photoId);
+    if (u) return `<img src="${u}" alt="">`;
+  }
+  if (safeUrl(w.imageUrl)) return `<img src="${esc(safeUrl(w.imageUrl))}" alt="" referrerpolicy="no-referrer" data-fallback="${w.type || 'accessory'}|${w.color || '#BFD5EC'}">`;
+  return itemSVG(w.type || 'accessory', w.color || '#BFD5EC');
+}
+function wireFallbacks(root = main) {
+  $$('img[data-fallback]', root).forEach(img => img.onerror = () => {
+    const [t, c] = img.dataset.fallback.split('|');
+    img.outerHTML = itemSVG(t, c);
+  });
+}
+
+async function viewWishlist(token) {
+  const s = state.wishlist;
+  const items = (await db.all('wish')).reverse();
+  if (stale(token)) return;
+  const shown = s.status === 'all' ? items : items.filter(w => w.status === s.status);
+  const imgs = await Promise.all(shown.map(wishImage));
+  if (stale(token)) return;
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div><span class="eyebrow">Shopping</span><h1>Wishlist</h1>
+      <p>Things you're eyeing. Add a photo or an image link so you can see them at a glance.</p></div>
+      <button class="btn" id="add-wish">${ICON.plus} Add item</button>
+    </div>
+    <div class="chips" style="margin-bottom:16px">
+      <button class="chip ${s.status === 'all' ? 'on' : ''}" data-status="all">All</button>
+      ${STATUSES.map(([k, l]) => `<button class="chip ${s.status === k ? 'on' : ''}" data-status="${k}">${l}</button>`).join('')}
+    </div>
+    ${shown.length ? `<div class="grid grid-cards">${shown.map((w, i) => `
+      <button class="card wish-card" data-wish="${w.id}">
+        <div class="wish-img">${imgs[i]}</div>
+        <div class="wish-info"><div class="name">${esc(w.name)}</div>
+          <div class="meta"><span>${esc(w.brand || '')}</span><span>${esc(w.price || '')}</span></div>
+          <div>${statusPill(w.status)}</div></div>
+      </button>`).join('')}</div>` : `<div class="empty">${itemSVG('bag', '#DCD2F0')}<p>Nothing here yet.</p></div>`}`;
+
+  wireFallbacks();
+  $$('[data-status]').forEach(b => b.onclick = () => { s.status = b.dataset.status; render(); });
+  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: 'cardigan', color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '' });
+  $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
+}
+
+async function wishModal(rec) {
+  const isNew = !rec.id;
+  const brands = await db.all('brand');
+  let photoId = rec.photoId || '';
+  let newPhoto = null;
+  const preview = async () => {
+    const temp = { ...rec, photoId: newPhoto || photoId, imageUrl: $('#w-img').value, type: $('#w-type').value, color: $('#w-color').value };
+    $('#w-preview').innerHTML = await wishImage(temp);
+    wireFallbacks($('#w-preview'));
+  };
+  openModal({
+    title: isNew ? 'Add to wishlist' : 'Edit item',
+    body: `
+      <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:12px">
+        <div class="thumb-preview" id="w-preview"></div>
+        <div style="display:grid;gap:8px;flex:1">
+          <button type="button" class="btn small ghost" id="w-upload">Upload photo</button>
+          <button type="button" class="btn small ghost" id="w-clear">Remove photo</button>
+          <span class="hint">No photo? A little drawing is shown instead.</span>
+        </div>
+      </div>
+      <div class="field"><label for="w-img">…or image link</label><input type="url" id="w-img" value="${esc(rec.imageUrl)}" placeholder="https:// (right-click an image → copy image address)"></div>
+      <div class="field"><label for="w-name">Item</label><input type="text" id="w-name" value="${esc(rec.name)}"></div>
+      <div class="field-row">
+        <div class="field"><label for="w-brand">Brand</label><input type="text" id="w-brand" value="${esc(rec.brand)}" list="w-brands">
+          <datalist id="w-brands">${brands.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist></div>
+        <div class="field"><label for="w-price">Price</label><input type="text" id="w-price" value="${esc(rec.price)}" placeholder="€49"></div>
+      </div>
+      <div class="field"><label for="w-url">Link</label><input type="url" id="w-url" value="${esc(rec.url)}" placeholder="https://"></div>
+      <div class="field-row">
+        <div class="field"><label for="w-status">Status</label><select id="w-status">${STATUSES.map(([k, l]) => `<option value="${k}" ${rec.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="field"><label for="w-type">Type</label><select id="w-type">${ITEM_TYPES.map(([k, l]) => `<option value="${k}" ${rec.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label for="w-color">Colour (for the drawing)</label><div class="color-input-row"><input type="color" id="w-color" value="${rec.color || '#BFD5EC'}"></div></div>
+      <div class="field"><label for="w-note">Note</label><textarea id="w-note">${esc(rec.note)}</textarea></div>
+      <p class="error" id="w-err" hidden></p>`,
+    foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="w-del">Delete</button>'}
+      <div class="btn-row">${safeUrl(rec.url) ? `<a class="btn ghost" href="${esc(safeUrl(rec.url))}" target="_blank" rel="noopener">${ICON.link} Open shop</a>` : ''}<button class="btn" id="w-save">Save</button></div>`,
+  });
+  preview();
+  ['w-img', 'w-type', 'w-color'].forEach(id => $('#' + id).addEventListener('change', preview));
+  $('#w-upload').onclick = async () => {
+    const [file] = await pickFile();
+    if (!file) return;
+    if (newPhoto) await removePhoto(newPhoto);
+    newPhoto = await savePhoto(file);
+    preview();
+  };
+  $('#w-clear').onclick = async () => {
+    if (newPhoto) { await removePhoto(newPhoto); newPhoto = null; }
+    photoId = ''; $('#w-img').value = '';
+    preview();
+  };
+  $('#w-save').onclick = async () => {
+    const name = $('#w-name').value.trim();
+    if (!name) { const er = $('#w-err'); er.textContent = 'Give the item a name.'; er.hidden = false; return; }
+    const finalPhoto = newPhoto || photoId;
+    if (rec.photoId && rec.photoId !== finalPhoto) await removePhoto(rec.photoId);
+    Object.assign(rec, {
+      kind: 'wish', name, brand: $('#w-brand').value.trim(), price: $('#w-price').value.trim(), url: safeUrl($('#w-url').value),
+      status: $('#w-status').value, type: $('#w-type').value, color: $('#w-color').value, note: $('#w-note').value.trim(),
+      imageUrl: safeUrl($('#w-img').value), photoId: finalPhoto,
+    });
+    await db.put(rec); closeModal(); render();
+  };
+  if (!isNew) $('#w-del').onclick = async () => {
+    if (!confirm('Delete this item?')) return;
+    await removePhoto(rec.photoId); if (newPhoto) await removePhoto(newPhoto);
+    await db.del(rec.id); closeModal(); render();
+  };
+}
+
+// =====================================================================
+// MOODBOARD
+// =====================================================================
+async function viewMood(token) {
+  const s = state.mood;
+  const pins = (await db.all('pin')).reverse();
+  if (stale(token)) return;
+  const tags = ['All', ...new Set(pins.flatMap(p => p.tags || []))];
+  if (!tags.includes(s.tag)) s.tag = 'All';
+  const shown = s.tag === 'All' ? pins : pins.filter(p => (p.tags || []).includes(s.tag));
+  const urls = await Promise.all(shown.map(async p => p.photoId ? db.blobUrl(p.photoId) : safeUrl(p.imageUrl)));
+  if (stale(token)) return;
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div><span class="eyebrow">Inspiration</span><h1>Moodboard</h1>
+      <p>Pin the looks you're dreaming of. Tag them so you can find the mood again.</p></div>
+      <div class="btn-row"><button class="btn" id="add-pins">${ICON.plus} Add photos</button><button class="btn ghost" id="add-pin-link">Add from link</button></div>
+    </div>
+    ${tags.length > 1 ? `<div class="chips" style="margin-bottom:16px">${tags.map(t => `<button class="chip ${t === s.tag ? 'on' : ''}" data-ptag="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${shown.length ? `<div class="mood-grid">${shown.map((p, i) => `
+      <button class="mood-item" data-pin="${p.id}">
+        ${urls[i] ? `<img src="${esc(urls[i])}" alt="${esc(p.note || 'Mood image')}" referrerpolicy="no-referrer" loading="lazy">` : ''}
+        ${(p.tags || []).length ? `<span class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : ''}
+      </button>`).join('')}</div>`
+      : `<div class="empty">${itemSVG('accessory', '#DCD2F0')}<p>Your board is empty. Add screenshots from Pinterest, Instagram or your camera roll.</p></div>`}`;
+
+  $$('[data-ptag]').forEach(b => b.onclick = () => { s.tag = b.dataset.ptag; render(); });
+  $('#add-pins').onclick = async () => {
+    const files = await pickFile({ multiple: true });
+    if (!files.length) return;
+    toast(`Adding ${files.length} photo${files.length > 1 ? 's' : ''}…`);
+    for (const f of files) {
+      const photoId = await savePhoto(f);
+      await db.put({ kind: 'pin', photoId, imageUrl: '', tags: s.tag !== 'All' ? [s.tag] : [], note: '' });
+    }
+    render();
+  };
+  $('#add-pin-link').onclick = () => pinModal({ photoId: '', imageUrl: '', tags: s.tag !== 'All' ? [s.tag] : [], note: '' });
+  $$('[data-pin]').forEach(b => b.onclick = () => pinModal(pins.find(p => p.id === b.dataset.pin)));
+}
+
+async function pinModal(rec) {
+  const isNew = !rec.id;
+  const src = rec.photoId ? await db.blobUrl(rec.photoId) : safeUrl(rec.imageUrl);
+  openModal({
+    title: isNew ? 'Pin from a link' : 'Pin',
+    body: `
+      ${src ? `<div class="lightbox" style="margin-bottom:14px"><img src="${esc(src)}" alt="" referrerpolicy="no-referrer"></div>` : ''}
+      ${!rec.photoId ? `<div class="field"><label for="p-url">Image link</label><input type="url" id="p-url" value="${esc(rec.imageUrl)}" placeholder="https://"></div>` : ''}
+      <div class="field"><label for="p-tags">Tags</label><input type="text" id="p-tags" value="${esc((rec.tags || []).join(', '))}" placeholder="Office, Cape, Makeup"><span class="hint">Separate with commas</span></div>
+      <div class="field"><label for="p-note">Note</label><input type="text" id="p-note" value="${esc(rec.note)}" placeholder="What do you love about it?"></div>
+      <p class="error" id="p-err" hidden></p>`,
+    foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="p-del">Delete</button>'}<button class="btn" id="p-save">Save</button>`,
+  });
+  $('#p-save').onclick = async () => {
+    if (!rec.photoId) {
+      const u = safeUrl($('#p-url').value);
+      if (!u) { const er = $('#p-err'); er.textContent = 'Paste an image link that starts with https://'; er.hidden = false; return; }
+      rec.imageUrl = u;
+    }
+    Object.assign(rec, { kind: 'pin', tags: $('#p-tags').value.split(',').map(t => t.trim()).filter(Boolean), note: $('#p-note').value.trim() });
+    await db.put(rec); closeModal(); render();
+  };
+  if (!isNew) $('#p-del').onclick = async () => { if (!confirm('Remove this pin?')) return; await removePhoto(rec.photoId); await db.del(rec.id); closeModal(); render(); };
+}
+
+// =====================================================================
+// FORMULAS
+// =====================================================================
+async function lookFace(lookId) {
+  if (!lookId) return {};
+  const look = await db.get(lookId);
+  if (!look) return {};
+  const out = {};
+  for (const [k, id] of Object.entries(look.items || {})) {
+    const m = await db.get(id);
+    if (m) out[k] = m.hex;
+  }
+  return out;
+}
+
+async function viewFormulas(token) {
+  const formulas = await db.all('formula');
+  const name = await colorBook();
+  const faces = await Promise.all(formulas.map(f => lookFace(f.lookId)));
+  if (stale(token)) return;
+  const pieceList = f => SLOTS.map(sl => f.outfit[sl.key]).map((pc, i) => pc && pc.type !== 'none'
+    ? `<li>${esc(name(pc.color))} ${esc(optionLabel(SLOTS[i].key, pc.type).toLowerCase())}</li>` : '').join('');
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div><span class="eyebrow">Outfits</span><h1>Formulas</h1>
+      <p>Dress the paper doll to save outfit formulas that always work. Colours come from your palette.</p></div>
+      <button class="btn" id="add-formula">${ICON.plus} New formula</button>
+    </div>
+    ${formulas.length ? `<div class="grid grid-cards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${formulas.map((f, i) => `
+      <button class="card formula-card" data-formula="${f.id}">
+        ${dollSVG(f.outfit, faces[i], { label: f.name })}
+        <div><h3>${esc(f.name)}</h3>${f.occasion ? `<div style="margin-top:4px"><span class="pill lav">${esc(f.occasion)}</span></div>` : ''}
+          <ul>${pieceList(f)}</ul>${f.note ? `<p class="hint">${esc(f.note)}</p>` : ''}</div>
+      </button>`).join('')}</div>`
+      : `<div class="empty"><div style="width:90px;margin:0 auto">${dollSVG(DEFAULT_OUTFIT)}</div><p>No formulas yet.</p></div>`}`;
+
+  $('#add-formula').onclick = () => formulaModal({ name: '', occasion: '', note: '', lookId: '', outfit: JSON.parse(JSON.stringify(DEFAULT_OUTFIT)) });
+  $$('[data-formula]').forEach(b => b.onclick = () => formulaModal(JSON.parse(JSON.stringify(formulas.find(f => f.id === b.dataset.formula)))));
+}
+
+async function formulaModal(rec) {
+  const isNew = !rec.id;
+  const [palette, looks] = await Promise.all([db.all('color'), db.all('look')]);
+  const choices = [...palette.filter(c => c.verdict !== 'avoid'), ...NEUTRALS]
+    .filter((c, i, arr) => arr.findIndex(x => x.hex.toUpperCase() === c.hex.toUpperCase()) === i);
+  const outfit = { ...JSON.parse(JSON.stringify(DEFAULT_OUTFIT)), ...rec.outfit };
+  let face = await lookFace(rec.lookId);
+  const occasions = ['Work', 'Weekend', 'Date', 'Travel', 'Interview'];
+
+  openModal({
+    title: isNew ? 'New formula' : 'Edit formula',
+    wide: true,
+    body: `
+      <div class="builder">
+        <div class="builder-doll" id="doll">${dollSVG(outfit, face)}</div>
+        <div>
+          <div class="field-row">
+            <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(rec.name)}" placeholder="e.g. Rainy office day"></div>
+            <div class="field"><label for="f-occ">Occasion</label><input type="text" id="f-occ" value="${esc(rec.occasion)}" list="f-occs"><datalist id="f-occs">${occasions.map(o => `<option value="${o}">`).join('')}</datalist></div>
+          </div>
+          <div class="field"><label for="f-look">Makeup look</label><select id="f-look"><option value="">Default</option>${looks.map(l => `<option value="${l.id}" ${rec.lookId === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+          ${SLOTS.map(sl => `
+            <div class="slot">
+              <div class="slot-head"><strong>${sl.label}</strong>
+                <select data-slot-type="${sl.key}" aria-label="${sl.label}">${sl.options.map(([v, l]) => `<option value="${v}" ${outfit[sl.key].type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+              <div class="mini-swatches" data-slot-colors="${sl.key}">
+                ${choices.map(c => `<button type="button" style="background:${c.hex}" data-hex="${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}" class="${outfit[sl.key].color.toUpperCase() === c.hex.toUpperCase() ? 'on' : ''}"></button>`).join('')}
+              </div>
+            </div>`).join('')}
+          <div class="field" style="margin-top:12px"><label for="f-note">Note</label><input type="text" id="f-note" value="${esc(rec.note)}"></div>
+          <p class="error" id="f-err" hidden></p>
+        </div>
+      </div>`,
+    foot: `${isNew ? '<span></span>' : '<div class="btn-row"><button class="btn danger" id="f-del">Delete</button><button class="btn ghost" id="f-dup">Duplicate</button></div>'}<button class="btn" id="f-save">Save formula</button>`,
+  });
+  const redraw = () => { $('#doll').innerHTML = dollSVG(outfit, face); };
+  $$('[data-slot-type]').forEach(sel => sel.onchange = () => { outfit[sel.dataset.slotType].type = sel.value; redraw(); });
+  $$('[data-slot-colors]').forEach(row => row.onclick = e => {
+    const b = e.target.closest('button[data-hex]');
+    if (!b) return;
+    const key = row.dataset.slotColors;
+    outfit[key].color = b.dataset.hex;
+    if (outfit[key].type === 'none') {
+      const first = SLOTS.find(s => s.key === key).options.find(o => o[0] !== 'none');
+      outfit[key].type = first[0];
+      $(`[data-slot-type="${key}"]`).value = first[0];
+    }
+    $$('button', row).forEach(x => x.classList.toggle('on', x === b));
+    redraw();
+  });
+  $('#f-look').onchange = async () => { face = await lookFace($('#f-look').value); redraw(); };
+  const collect = () => ({ kind: 'formula', name: $('#f-name').value.trim(), occasion: $('#f-occ').value.trim(), lookId: $('#f-look').value, note: $('#f-note').value.trim(), outfit });
+  $('#f-save').onclick = async () => {
+    const data = collect();
+    if (!data.name) { const er = $('#f-err'); er.textContent = 'Give the formula a name.'; er.hidden = false; $('#f-name').focus(); return; }
+    Object.assign(rec, data);
+    await db.put(rec); closeModal(); render();
+  };
+  if (!isNew) {
+    $('#f-del').onclick = async () => { if (!confirm('Delete this formula?')) return; await db.del(rec.id); closeModal(); render(); };
+    $('#f-dup').onclick = async () => {
+      const data = collect();
+      await db.put({ ...data, name: (data.name || rec.name) + ' (copy)', outfit: JSON.parse(JSON.stringify(outfit)) });
+      closeModal(); render(); toast('Duplicated');
+    };
+  }
+}
+
+// =====================================================================
+// SETTINGS / BACKUP
+// =====================================================================
+async function settingsModal() {
+  let usage = '';
+  try {
+    const est = await navigator.storage.estimate();
+    usage = `Using about ${(est.usage / 1024 / 1024).toFixed(1)} MB on this device.`;
+  } catch (e) { /* not supported */ }
+  openModal({
+    title: 'Backup & data',
+    body: `
+      <p>Everything you add, including photos, is saved <strong>only in this browser</strong>. Nothing is uploaded, so your selfies stay private even though the site is public.</p>
+      <p>To move your closet between phone and laptop, download a backup on one and restore it on the other. Back up now and then so nothing gets lost if the browser data is cleared.</p>
+      <p class="hint">${usage}</p>
+      <div style="display:grid;gap:10px;margin-top:16px">
+        <button class="btn" id="s-export">Download backup</button>
+        <button class="btn ghost" id="s-import">Restore from backup</button>
+        <button class="btn danger" id="s-reset">Reset to starter content</button>
+      </div>`,
+  });
+  $('#s-export').onclick = async () => {
+    const data = await db.exportAll();
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `paper-doll-closet-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Backup downloaded');
+  };
+  $('#s-import').onclick = async () => {
+    const [file] = await pickFile({ accept: 'application/json,.json' });
+    if (!file) return;
+    if (!confirm('Restoring replaces everything currently on this device. Continue?')) return;
+    try {
+      await db.importAll(JSON.parse(await file.text()));
+      closeModal(); toast('Backup restored'); render();
+    } catch (e) { alert(e.message || 'Could not read that file.'); }
+  };
+  $('#s-reset').onclick = async () => {
+    if (!confirm('This deletes everything on this device, including your photos, and brings back the starter content. Download a backup first if you want to keep anything. Continue?')) return;
+    await db.clearAll();
+    await seed();
+    closeModal(); toast('Reset done'); render();
+  };
+}
+
+// =====================================================================
+// BOOT
+// =====================================================================
+async function seed() {
+  await db.putMany(seedRecords());
+  await db.put({ id: 'meta', kind: 'meta', seeded: true });
+}
+
+async function boot() {
+  $('#logo').innerHTML = LOGO;
+  $('#tabs').innerHTML = TABS.map(([r, l]) => `<a class="tab" href="#${r}" data-route="${r}">${l}</a>`).join('');
+  $('#settings').innerHTML = ICON.gear;
+  $('#settings').onclick = settingsModal;
+  try {
+    if (!(await db.get('meta'))) await seed();
+  } catch (e) {
+    main.innerHTML = `<div class="empty"><p>This browser is blocking local storage (private mode?). Paper Doll Closet needs it to save your closet.</p></div>`;
+    return;
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  window.addEventListener('hashchange', () => { closeModal(); render(); window.scrollTo(0, 0); });
+  render();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+boot();
