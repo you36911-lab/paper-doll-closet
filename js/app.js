@@ -777,7 +777,11 @@ async function viewFormulas(token) {
 
 async function formulaModal(rec) {
   const isNew = !rec.id;
-  const [palette, looks] = await Promise.all([db.all('color'), db.all('look')]);
+  const [palette, looks, mkItems] = await Promise.all([db.all('color'), db.all('look'), db.all('makeup')]);
+  const mkById = Object.fromEntries(mkItems.map(i => [i.id, i]));
+  const lookDots = l => ['eye', 'blush', 'lip'].map(k => mkById[(l.items || {})[k]]).filter(Boolean)
+    .map(m => `<span class="dot" style="background:${m.hex}"></span>`).join('');
+  let lookId = looks.some(l => l.id === rec.lookId) ? rec.lookId : '';
   const choices = [...palette.filter(c => c.verdict !== 'avoid'), ...NEUTRALS]
     .filter((c, i, arr) => arr.findIndex(x => x.hex.toUpperCase() === c.hex.toUpperCase()) === i);
   const outfit = { ...JSON.parse(JSON.stringify(DEFAULT_OUTFIT)), ...rec.outfit };
@@ -796,14 +800,25 @@ async function formulaModal(rec) {
           </div>
           <div id="doll" ${state.dollView === '3d' ? 'hidden' : ''}>${dollSVG(outfit, face)}</div>
           <div id="doll3d" class="doll3d" ${state.dollView === '3d' ? '' : 'hidden'}></div>
-          <p class="hint" id="doll3d-hint" style="text-align:center;margin:4px 0 0" ${state.dollView === '3d' ? '' : 'hidden'}>Drag to turn her around</p>
+          <div class="view-toggle" id="cam-toggle" ${state.dollView === '3d' ? '' : 'hidden'}>
+            <button type="button" class="chip on" data-cam="body">Full body</button>
+            <button type="button" class="chip" data-cam="face">Face close-up</button>
+          </div>
+          <p class="hint" id="doll3d-hint" style="text-align:center;margin:2px 0 0" ${state.dollView === '3d' ? '' : 'hidden'}>Drag to turn her around</p>
+          <div class="look-picker">
+            <div class="eyebrow" style="margin:10px 0 6px">Makeup look</div>
+            <div class="chips">
+              <button type="button" class="chip ${!lookId ? 'on' : ''}" data-lookpick="">None</button>
+              ${looks.map(l => `<button type="button" class="chip ${lookId === l.id ? 'on' : ''}" data-lookpick="${l.id}">${lookDots(l)}${esc(l.name)}</button>`).join('')}
+            </div>
+            ${looks.length ? '' : '<p class="hint">Save looks in the Makeup tab to try them here.</p>'}
+          </div>
         </div>
         <div>
           <div class="field-row">
             <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(rec.name)}" placeholder="e.g. Rainy office day"></div>
             <div class="field"><label for="f-occ">Occasion</label><input type="text" id="f-occ" value="${esc(rec.occasion)}" list="f-occs"><datalist id="f-occs">${occasions.map(o => `<option value="${o}">`).join('')}</datalist></div>
           </div>
-          <div class="field"><label for="f-look">Makeup look</label><select id="f-look"><option value="">Default</option>${looks.map(l => `<option value="${l.id}" ${rec.lookId === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
           ${SLOTS.map(sl => `
             <div class="slot">
               <div class="slot-head"><strong>${sl.label}</strong>
@@ -826,7 +841,7 @@ async function formulaModal(rec) {
   const show3d = async on => {
     state.dollView = on ? '3d' : '2d';
     $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === state.dollView));
-    $('#doll').hidden = on; $('#doll3d').hidden = !on; $('#doll3d-hint').hidden = !on;
+    $('#doll').hidden = on; $('#doll3d').hidden = !on; $('#doll3d-hint').hidden = !on; $('#cam-toggle').hidden = !on;
     if (on && !view3d) {
       $('#doll3d').innerHTML = '<p class="hint" style="padding:40px 0;text-align:center">Loading 3D…</p>';
       try {
@@ -855,8 +870,17 @@ async function formulaModal(rec) {
     $$('button', row).forEach(x => x.classList.toggle('on', x === b));
     redraw();
   });
-  $('#f-look').onchange = async () => { face = await lookFace($('#f-look').value); redraw(); };
-  const collect = () => ({ kind: 'formula', name: $('#f-name').value.trim(), occasion: $('#f-occ').value.trim(), lookId: $('#f-look').value, note: $('#f-note').value.trim(), outfit });
+  $$('[data-lookpick]').forEach(b => b.onclick = async () => {
+    lookId = b.dataset.lookpick;
+    $$('[data-lookpick]').forEach(x => x.classList.toggle('on', x === b));
+    face = await lookFace(lookId);
+    redraw();
+  });
+  $$('[data-cam]').forEach(b => b.onclick = () => {
+    $$('[data-cam]').forEach(x => x.classList.toggle('on', x === b));
+    if (view3d) view3d.focus(b.dataset.cam);
+  });
+  const collect = () => ({ kind: 'formula', name: $('#f-name').value.trim(), occasion: $('#f-occ').value.trim(), lookId, note: $('#f-note').value.trim(), outfit });
   $('#f-save').onclick = async () => {
     const data = collect();
     if (!data.name) { const er = $('#f-err'); er.textContent = 'Give the formula a name.'; er.hidden = false; $('#f-name').focus(); return; }

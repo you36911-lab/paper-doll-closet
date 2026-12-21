@@ -73,11 +73,12 @@ function garment(piece) {
 function drawLegs(piece) {
   if (!piece || piece.type === 'none') return '';
   const { c, s } = garment(piece);
-  const L = 'M88,216 L108,216 L106,300 L102,392 L94,392 L90,300 Z';
-  const R = 'M112,216 L132,216 L130,300 L126,392 L118,392 L114,300 Z';
+  const L = 'M88,214 C88,262 94,296 95,330 C96,356 97,378 97,392 L104,392 C104,378 105,356 106,330 C107,296 109,262 109,214 Z';
+  const R = 'M111,214 C111,262 113,296 114,330 C115,356 116,378 116,392 L123,392 C123,378 124,356 125,330 C126,296 132,262 132,214 Z';
   if (piece.type === 'socks') {
-    return p('M90,302 L106,302 L102,392 L94,392 Z', c, s) + p('M114,302 L130,302 L126,392 L118,392 Z', c, s) +
-      `<path d="M90,308 L106,308 M114,308 L130,308" stroke="${s}" stroke-width="1"/>`;
+    return p('M93,302 L107,302 C106,330 104,368 104,392 L97,392 C96,368 95,330 93,302 Z', c, s) +
+      p('M113,302 L127,302 C125,330 124,368 123,392 L116,392 C116,368 115,330 113,302 Z', c, s) +
+      `<path d="M93,308 L107,308 M113,308 L127,308" stroke="${s}" stroke-width="1"/>`;
   }
   const op = piece.type === 'sheer' ? 0.45 : 1;
   return `<g opacity="${op}">${p(L, c, 'none')}${p(R, c, 'none')}</g>`;
@@ -86,18 +87,18 @@ function drawLegs(piece) {
 function drawShoes(piece) {
   const { c, s, l } = garment(piece);
   if (piece.type === 'boots') {
-    return p('M89,286 L107,286 L104,392 Q108,398 106,406 L86,406 Q84,396 92,390 Z', c, s) +
-      p('M113,286 L131,286 L128,390 Q136,396 134,406 L114,406 Q112,398 116,392 Z', c, s) +
-      `<path d="M89,292 L107,292 M113,292 L131,292" stroke="${l}" stroke-width="1"/>`;
+    return p('M91,288 L108,288 C107,330 106,370 106,392 Q109,398 108,406 L88,406 Q86,397 96,390 C95,370 94,330 91,288 Z', c, s) +
+      p('M112,288 L129,288 C126,330 125,370 124,390 Q134,397 132,406 L112,406 Q111,398 114,392 C114,370 113,330 112,288 Z', c, s) +
+      `<path d="M91,294 L108,294 M112,294 L129,294" stroke="${l}" stroke-width="1"/>`;
   }
-  const L = 'M90,388 L104,388 Q108,398 106,405 L86,405 Q83,396 90,388 Z';
-  const R = 'M116,388 L130,388 Q137,396 134,405 L114,405 Q112,398 116,388 Z';
+  const L = 'M96,388 L105,388 Q109,397 108,405 L88,405 Q86,395 96,388 Z';
+  const R = 'M115,388 L124,388 Q134,395 132,405 L112,405 Q111,397 115,388 Z';
   let out = p(L, c, s) + p(R, c, s);
   if (piece.type === 'loafers') {
-    out += `<path d="M90,394 L104,394 M116,394 L130,394" stroke="${l}" stroke-width="1.4"/>`;
+    out += `<path d="M93,394 L106,394 M114,394 L127,394" stroke="${l}" stroke-width="1.4"/>`;
   } else {
-    out += `<path d="M91,391 L104,391 M116,391 L129,391" stroke="${s}" stroke-width="2.2" stroke-linecap="round"/>` +
-      `<circle cx="102" cy="391" r="1.3" fill="${l}"/><circle cx="118" cy="391" r="1.3" fill="${l}"/>`;
+    out += `<path d="M94,392 L106,392 M114,392 L126,392" stroke="${s}" stroke-width="2.2" stroke-linecap="round"/>` +
+      `<circle cx="104" cy="392" r="1.3" fill="${l}"/><circle cx="116" cy="392" r="1.3" fill="${l}"/>`;
   }
   return out;
 }
@@ -120,18 +121,18 @@ const TOP_BODY = 'M80,110 Q110,102 140,110 L138,199 Q110,204 82,199 Z';
 const SLEEVE_L = 'M80,112 L70,116 L59,212 L74,214 L84,142 Z';
 const SLEEVE_R = 'M140,112 L150,116 L161,212 L146,214 L136,142 Z';
 
-function drawTop(piece) {
-  if (!piece || piece.type === 'none') return '';
+function drawTop(piece, underCape = false) {
+  if (!piece || piece.type === 'none' || underCape) return '';
   const { c, s, l } = garment(piece);
   if (piece.type === 'vest') {
     const shirt = '#F7F5F0', shirtS = '#D9D4CA';
-    return p(SLEEVE_L, shirt, shirtS) + p(SLEEVE_R, shirt, shirtS) + p(TOP_BODY, shirt, shirtS) +
+    return (underCape ? '' : p(SLEEVE_L, shirt, shirtS) + p(SLEEVE_R, shirt, shirtS)) + p(TOP_BODY, shirt, shirtS) +
       p('M84,113 Q92,108 100,108 L110,142 L120,108 Q128,108 136,113 L137,199 Q110,204 83,199 Z', c, s) +
       `<path d="M85,192 L135,192" stroke="${s}" stroke-width="1"/>` +
       p('M100,104 L110,114 L104,122 L95,111 Z', shirt, shirtS) + p('M120,104 L110,114 L116,122 L125,111 Z', shirt, shirtS);
   }
-  let out = p(SLEEVE_L, c, s) + p(SLEEVE_R, c, s) + p(TOP_BODY, c, s);
-  out += `<path d="M61,204 L75,206 M159,204 L145,206" stroke="${s}" stroke-width="1"/>`;
+  let out = (underCape ? '' : p(SLEEVE_L, c, s) + p(SLEEVE_R, c, s)) + p(TOP_BODY, c, s);
+  if (!underCape) out += `<path d="M61,204 L75,206 M159,204 L145,206" stroke="${s}" stroke-width="1"/>`;
   if (piece.type === 'cardigan') {
     out += `<path d="M110,114 L110,200" stroke="${s}" stroke-width="1"/>` +
       [130, 148, 166, 184].map(y => `<circle cx="110" cy="${y}" r="1.8" fill="${s}"/>`).join('') +
@@ -199,11 +200,8 @@ function drawHat(piece) {
     return `<ellipse cx="104" cy="38" rx="36" ry="12" transform="rotate(-9 104 38)" fill="${c}" stroke="${s}" stroke-width="1.2"/>` +
       `<path d="M78,44 Q106,52 134,38" fill="none" stroke="${s}" stroke-width="1"/><circle cx="101" cy="26" r="2.6" fill="${s}"/>`;
   }
-  let out = p('M80,54 C80,16 140,16 140,54 Z', c, s) + p('M70,55 Q110,44 150,55 Q110,66 70,55 Z', c, s);
-  for (let i = 0; i < 14; i++) {
-    const x = 88 + ((i * 29) % 44), y = 26 + ((i * 17) % 22);
-    out += `<circle cx="${x}" cy="${y}" r="2.2" fill="none" stroke="${l}" stroke-width=".8"/>`;
-  }
+  let out = p('M80,54 C80,16 140,16 140,54 Z', c, s) + p('M68,56 Q110,44 152,56 Q154,64 146,64 Q110,58 74,64 Q66,64 68,56 Z', c, s);
+  out += `<path d="M84,50 Q110,44 136,50" fill="none" stroke="${l}" stroke-width="1.2"/>`;
   return out;
 }
 
@@ -237,12 +235,12 @@ export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   // back hair
   parts.push(`<path d="M72,70 C62,16 158,16 148,70 C156,102 160,142 152,170 C144,164 138,156 135,134 L85,134 C82,156 76,164 68,170 C60,142 64,102 72,70 Z" fill="${HAIR}"/>`);
   // skin
-  parts.push(`<path d="M80,118 L70,170 L65,214 M140,118 L150,170 L155,214" fill="none" stroke="${SKIN}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`);
-  parts.push(p('M88,214 L108,214 L106,300 L102,392 L94,392 L90,300 Z', SKIN, SKIN_LINE));
-  parts.push(p('M112,214 L132,214 L130,300 L126,392 L118,392 L114,300 Z', SKIN, SKIN_LINE));
+  if (!hideHands) parts.push(`<path d="M80,118 L70,170 L65,214 M140,118 L150,170 L155,214" fill="none" stroke="${SKIN}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`);
+  parts.push(p('M88,214 C88,262 94,296 95,330 C96,356 97,378 97,392 L104,392 C104,378 105,356 106,330 C107,296 109,262 109,214 Z', SKIN, SKIN_LINE));
+  parts.push(p('M111,214 C111,262 113,296 114,330 C115,356 116,378 116,392 L123,392 C123,378 124,356 125,330 C126,296 132,262 132,214 Z', SKIN, SKIN_LINE));
   parts.push(`<rect x="102" y="86" width="16" height="26" fill="${SKIN}"/>`);
   // base slip so the doll is never bare
-  parts.push(p('M81,110 Q110,103 139,110 L136,228 L84,228 Z', '#EDE8E0', '#D8D1C5'));
+  if (!hideHands) parts.push(p('M81,110 Q110,103 139,110 L136,228 L84,228 Z', '#EDE8E0', '#D8D1C5'));
   // head + face
   parts.push(`<ellipse cx="110" cy="62" rx="27" ry="31" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>`);
   if (eye) parts.push(`<path d="M94,64 Q101,55 108,64 Q101,61 94,64 Z M112,64 Q119,55 126,64 Q119,61 112,64 Z" fill="${eye}" opacity=".9"/><path d="M95,66 Q101,73 107,66 Q101,68 95,66 Z M113,66 Q119,73 125,66 Q119,68 113,66 Z" fill="${eye}" opacity=".75"/>`);
@@ -254,14 +252,14 @@ export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   parts.push(drawLegs(o.legs));
   parts.push(drawShoes(o.shoes));
   parts.push(drawBottom(o.bottom));
-  parts.push(drawTop(o.top));
+  parts.push(drawTop(o.top, hideHands));
   parts.push(drawOuter(o.outer));
   if (extra.type === 'scarf') parts.push(drawScarf(extra));
   parts.push(drawBag(o.bag));
   if (!hideHands) parts.push(`<circle cx="65" cy="220" r="6.5" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/><circle cx="155" cy="220" r="6.5" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/>`);
   // front hair + bangs
   parts.push(`<path d="M82,60 C76,14 144,14 138,60 C126,45 94,45 82,60 Z" fill="${HAIR}"/>`);
-  parts.push(`<path d="M84,56 C76,92 84,122 74,156 C86,146 90,118 92,86 Z M136,56 C144,92 136,122 146,156 C134,146 130,118 128,86 Z" fill="${HAIR}"/>`);
+  parts.push(`<path d="M84,56 C77,90 84,120 77,148 Q79,158 86,152 C90,134 92,112 92,86 Z M136,56 C143,90 136,120 143,148 Q141,158 134,152 C130,134 128,112 128,86 Z" fill="${HAIR}"/>`);
   parts.push(drawHat(o.hat));
   if (extra.type === 'ribbon') parts.push(drawRibbon(extra));
 

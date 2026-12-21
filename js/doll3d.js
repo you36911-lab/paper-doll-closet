@@ -39,19 +39,6 @@ function limb(side, radius, len, m) {
   return mesh(g, m, [side * ARM.center[0], ARM.center[1], 0], [0, 0, side * ARM.tilt]);
 }
 
-function onHead(x, y, lift = 0.004) {
-  const dy = y - HEAD_Y;
-  const zz = Math.sqrt(Math.max(0, HEAD_R * HEAD_R - x * x - dy * dy)) * 0.96 + lift;
-  return [x, y, zz];
-}
-function faceDecal(geo, m, x, y, lift) {
-  const p = onHead(x, y, lift);
-  const o = mesh(geo, m, p);
-  o.lookAt(new THREE.Vector3(p[0] * 3, (p[1] - HEAD_Y) * 3 + HEAD_Y, p[2] * 3));
-  o.castShadow = false;
-  return o;
-}
-
 function buildDoll(outfit, face) {
   const o = { ...DEFAULT_OUTFIT, ...outfit };
   const extra = o.extra || { type: 'none' };
@@ -96,24 +83,8 @@ function buildDoll(outfit, face) {
   g.add(mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.2, 16), skin, [0, 1.86, 0]));
   g.add(mesh(new THREE.SphereGeometry(HEAD_R, 40, 32), skin, [0, HEAD_Y, 0], [0, 0, 0], [1, 1.04, 0.96]));
 
-  // face
-  const dark = new THREE.MeshBasicMaterial({ color: HAIR });
-  [-1, 1].forEach(s => {
-    const eye = faceDecal(new THREE.TorusGeometry(0.056, 0.011, 6, 18, Math.PI), dark, s * 0.13, 2.16, 0.002);
-    eye.rotateZ(Math.PI);
-    g.add(eye);
-    if (face.eye) {
-      const lid = faceDecal(new THREE.CircleGeometry(0.062, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ color: face.eye, transparent: true, opacity: 0.8 }), s * 0.13, 2.162, 0.001);
-      lid.scale.set(1.1, 0.75, 1);
-      g.add(lid);
-    }
-    const blush = faceDecal(new THREE.CircleGeometry(0.06, 24), new THREE.MeshBasicMaterial({ color: face.blush || '#EBA3B4', transparent: true, opacity: 0.6 }), s * 0.19, 2.07, 0.003);
-    blush.scale.set(1.3, 0.75, 1);
-    g.add(blush);
-  });
-  const lips = faceDecal(new THREE.CircleGeometry(0.05, 24, Math.PI, Math.PI), new THREE.MeshBasicMaterial({ color: face.lip || '#D98A9A' }), 0, 2.005, 0.003);
-  lips.scale.set(1.2, 0.75, 1);
-  g.add(lips);
+  // face: painted onto a thin shell over the head, like a doll's printed face
+  g.add(faceShell(face));
 
   // hair: back volume, long hair down the back, bangs, front strands
   const hairSide = mat(HAIR, { roughness: 0.55, side: THREE.DoubleSide });
@@ -270,6 +241,86 @@ function buildDoll(outfit, face) {
   return g;
 }
 
+
+// ---- painted face ---------------------------------------------------------
+const FACE = { phiStart: Math.PI / 2 - 0.95, phiLength: 1.9, thetaStart: 0.95, thetaLength: 1.25 };
+function faceShell(face) {
+  const R = HEAD_R + 0.0025;
+  const H = 640, W = Math.round(H * FACE.phiLength / FACE.thetaLength);
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  // head-space (x right, dy up from head centre) -> canvas pixels
+  const P = (x, dy) => {
+    const th = Math.acos(Math.max(-1, Math.min(1, dy / R)));
+    const ph = Math.acos(Math.max(-1, Math.min(1, -x / (R * Math.sin(th)))));
+    return [((ph - FACE.phiStart) / FACE.phiLength) * W, ((th - FACE.thetaStart) / FACE.thetaLength) * H];
+  };
+  const k = W / (FACE.phiLength * R); // pixels per unit
+  const eye = face.eye, blush = face.blush || '#EBA3B4', lip = face.lip || '#D98A9A';
+  const ink = '#2B2422';
+
+  // blush: soft round glow
+  [-1, 1].forEach(s => {
+    const [cx, cy] = P(s * 0.19, -0.125);
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 0.075 * k);
+    const col = new THREE.Color(blush);
+    const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+    g.addColorStop(0, `rgba(${rgb},0.55)`);
+    g.addColorStop(0.6, `rgba(${rgb},0.28)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1.25, 0.8); ctx.translate(-cx, -cy);
+    ctx.beginPath(); ctx.arc(cx, cy, 0.075 * k, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  [-1, 1].forEach(s => {
+    const [ex, ey] = P(s * 0.13, -0.045); // centre of the lash line
+    const w = 0.058 * k;
+    if (eye) {
+      // upper lid
+      ctx.fillStyle = eye; ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(ex - w * 1.1, ey); ctx.quadraticCurveTo(ex, ey - w * 1.35, ex + w * 1.1, ey);
+      ctx.quadraticCurveTo(ex, ey - w * 0.35, ex - w * 1.1, ey); ctx.fill();
+      // lower lid
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(ex - w * 0.95, ey + w * 0.35); ctx.quadraticCurveTo(ex, ey + w * 1.25, ex + w * 0.95, ey + w * 0.35);
+      ctx.quadraticCurveTo(ex, ey + w * 0.75, ex - w * 0.95, ey + w * 0.35); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // closed eye: soft downward curve + a little lash flick at the outer corner
+    ctx.strokeStyle = ink; ctx.lineCap = 'round'; ctx.lineWidth = 0.013 * k;
+    ctx.beginPath();
+    ctx.moveTo(ex - w, ey); ctx.quadraticCurveTo(ex, ey + w * 0.85, ex + w, ey); ctx.stroke();
+    ctx.lineWidth = 0.009 * k;
+    ctx.beginPath();
+    ctx.moveTo(ex + s * w, ey); ctx.lineTo(ex + s * w * 1.28, ey - w * 0.32); ctx.stroke();
+  });
+
+  // lips: soft lens shape with a gentle centre line
+  const [mx, my] = P(0, -0.205);
+  const lw = 0.056 * k;
+  ctx.fillStyle = lip;
+  ctx.beginPath();
+  ctx.moveTo(mx - lw, my); ctx.quadraticCurveTo(mx, my - lw * 0.55, mx + lw, my);
+  ctx.quadraticCurveTo(mx, my + lw * 0.85, mx - lw, my); ctx.fill();
+  ctx.strokeStyle = new THREE.Color(lip).multiplyScalar(0.8).getStyle();
+  ctx.lineWidth = 0.004 * k;
+  ctx.beginPath(); ctx.moveTo(mx - lw * 0.8, my + lw * 0.02); ctx.quadraticCurveTo(mx, my + lw * 0.2, mx + lw * 0.8, my + lw * 0.02); ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 64, 40, FACE.phiStart, FACE.phiLength, FACE.thetaStart, FACE.thetaLength), m);
+  shell.position.set(0, HEAD_Y, 0);
+  shell.scale.set(1, 1.04, 0.96);
+  return shell;
+}
+
 function radiusAt(y) {
   for (let i = 1; i < TORSO.length; i++) {
     const [r0, y0] = TORSO[i - 1], [r1, y1] = TORSO[i];
@@ -339,10 +390,13 @@ export function mount3D(container, outfit, face = {}) {
   controls.maxDistance = 8.5;
   controls.minPolarAngle = 0.95;
   controls.maxPolarAngle = 1.75;
-  controls.autoRotate = true;
-  controls.autoRotateSpeed = 1.6;
-  controls.addEventListener('start', () => { controls.autoRotate = false; });
+  controls.autoRotate = false; // stays facing front; drag to turn
+  controls.rotateSpeed = 0.8;
   controls.update();
+  const VIEWS = {
+    body: { target: [0, 1.4, 0], dist: 6.4, y: 1.55, min: 3.2 },
+    face: { target: [0, 2.12, 0], dist: 2.1, y: 2.18, min: 1.4 },
+  };
 
   const resize = () => {
     const w = container.clientWidth || 300, h = container.clientHeight || 400;
@@ -369,6 +423,13 @@ export function mount3D(container, outfit, face = {}) {
       disposeTree(doll);
       doll = buildDoll(nextOutfit, nextFace);
       scene.add(doll);
+    },
+    focus(name) {
+      const v = VIEWS[name] || VIEWS.body;
+      controls.minDistance = v.min;
+      controls.target.set(...v.target);
+      camera.position.set(0, v.y, v.dist);
+      controls.update();
     },
     setAngle(rad) { controls.autoRotate = false; const d = camera.position.distanceTo(controls.target); camera.position.set(Math.sin(rad) * d, camera.position.y, Math.cos(rad) * d); controls.update(); renderer.render(scene, camera); },
     dispose() {

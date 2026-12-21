@@ -249,6 +249,9 @@ details.adjust summary { cursor: pointer; font-size: 13px; color: var(--ink-soft
 .builder-doll { position: sticky; top: 70px; align-self: start; background: #F6F1E8; border-radius: 16px; padding: 10px; }
 .builder-doll svg { width: 100%; height: auto; max-height: 62vh; }
 .view-toggle { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
+.view-toggle[hidden] { display: none; }
+.look-picker .chip { display: inline-flex; align-items: center; gap: 4px; }
+.look-picker .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.08); display: inline-block; }
 .doll3d { width: 100%; height: min(62vh, 480px); border-radius: 12px; overflow: hidden; cursor: grab; }
 .doll3d:active { cursor: grabbing; }
 .slot { border-bottom: 1px solid var(--line); padding: 11px 0; }
@@ -265,6 +268,8 @@ details.adjust summary { cursor: pointer; font-size: 13px; color: var(--ink-soft
   .drape-layout { grid-template-columns: minmax(0, 1fr); }
   .builder { grid-template-columns: minmax(0, 1fr); }
   .builder-doll { position: static; }
+  .look-picker .chips { justify-content: center; }
+  .look-picker .eyebrow { text-align: center; }
   .builder-doll #doll { display: flex; justify-content: center; }
   .builder-doll #doll[hidden] { display: none; }
   .builder-doll svg { height: 340px; width: 180px; max-height: none; }
