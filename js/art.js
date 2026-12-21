@@ -349,12 +349,13 @@ export function faceSVG(look = {}) {
 // ---- Item silhouettes for wishlist placeholders ----------------------------
 
 export const ITEM_CATEGORIES = [
-  ['clothes', 'Clothes'], ['bags', 'Bags'], ['shoes', 'Shoes'], ['accessories', 'Accessories'], ['makeup', 'Makeup'], ['nails', 'Nails'],
+  ['clothes', 'Clothes'], ['lingerie', 'Lingerie'], ['bags', 'Bags'], ['shoes', 'Shoes'], ['accessories', 'Accessories'], ['makeup', 'Makeup'], ['nails', 'Nails'],
 ];
 // [key, label, category]
 export const ITEM_TYPES = [
   ['cardigan', 'Cardigan / knit', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'], ['outer', 'Jacket / coat', 'clothes'], ['cape', 'Cape', 'clothes'],
   ['skirt', 'Skirt / skort', 'clothes'], ['trousers', 'Trousers', 'clothes'], ['tights', 'Tights / socks', 'clothes'],
+  ['bralette', 'Bralette / bra', 'lingerie'], ['lingerieset', 'Lingerie set', 'lingerie'], ['briefs', 'Briefs', 'lingerie'],
   ['bag', 'Bag', 'bags'],
   ['shoes', 'Shoes', 'shoes'],
   ['hat', 'Hat', 'accessories'], ['jewelry', 'Jewellery', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
@@ -396,6 +397,12 @@ export function itemSVG(type, hex = '#BFD5EC') {
         `<path d="M20,78 L44,78 M50,56 L74,56" stroke="${s}" stroke-width="2.4" stroke-linecap="round"/>`);
     case 'hat':
       return w(`<ellipse cx="50" cy="62" rx="40" ry="14" fill="${c}" stroke="${s}" stroke-width="1.4"/><path d="M16,62 Q50,76 84,58" fill="none" stroke="${s}"/><circle cx="48" cy="46" r="3" fill="${s}"/>`);
+    case 'bralette':
+      return w(bra(c, s, l, 26));
+    case 'briefs':
+      return w(briefs(c, s, l, 40));
+    case 'lingerieset':
+      return w(bra(c, s, l, 8) + briefs(c, s, l, 62));
     case 'tights':
       return w(`<path d="M32,12 L68,12 L68,30 L62,108 L52,108 L50,42 L48,108 L38,108 L32,30 Z" fill="${c}" opacity=".85" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/><path d="M32,18 L68,18" stroke="${s}"/>`);
     case 'jewelry':
@@ -418,6 +425,21 @@ export function itemSVG(type, hex = '#BFD5EC') {
     default: // accessory: a bow
       return w(`<g transform="translate(50 54)">${P('M0,0 L-30,-18 L-30,18 Z')}${P('M0,0 L30,-18 L30,18 Z')}${P('M-3,3 L-14,40 L-6,38 L0,5 Z')}${P('M3,3 L14,40 L6,38 L0,5 Z')}<circle r="7" fill="${c}" stroke="${s}" stroke-width="1.4"/></g>`);
   }
+}
+
+
+// lingerie drawings (wireless triangle bralette + briefs), with a little lace scallop edge
+function bra(c, s, l, y) {
+  const scallop = [24, 31, 38, 45, 55, 62, 69, 76].map(x => `<circle cx="${x}" cy="${y + 40}" r="3.4" fill="${l}" stroke="${s}" stroke-width=".8"/>`).join('');
+  return `<path d="M34,${y} L34,${y + 6}" stroke="${s}" stroke-width="1.6"/><path d="M66,${y} L66,${y + 6}" stroke="${s}" stroke-width="1.6"/>
+    <path d="M20,${y + 40} L34,${y + 6} L49,${y + 36} Z" fill="${c}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M51,${y + 36} L66,${y + 6} L80,${y + 40} Z" fill="${c}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>
+    <rect x="18" y="${y + 38}" width="64" height="9" rx="2" fill="${c}" stroke="${s}" stroke-width="1.2"/>${scallop}
+    <circle cx="50" cy="${y + 39}" r="2.4" fill="${l}" stroke="${s}" stroke-width=".8"/>`;
+}
+function briefs(c, s, l, y) {
+  return `<path d="M22,${y} L78,${y} L74,${y + 14} Q62,${y + 18} 56,${y + 34} L44,${y + 34} Q38,${y + 18} 26,${y + 14} Z" fill="${c}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M22,${y + 4} L78,${y + 4}" stroke="${l}" stroke-width="2.4"/><circle cx="50" cy="${y + 8}" r="2.2" fill="${l}" stroke="${s}" stroke-width=".8"/>`;
 }
 
 export const LOGO = `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

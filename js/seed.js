@@ -51,6 +51,13 @@ const BUDGET_BRANDS = [
   ["Claire's", 'https://www.claires.com/de/', '€', ['Accessories'], 'Cheap ribbon clips and earrings – silver tones'],
   ['Buffalo', 'https://www.buffalo-boots.com', '€€', ['Shoes'], 'Platform Mary Janes, loafers and boots – a little height'],
 ];
+// Lingerie (added Dec 2026): wireless, sets, soft colours
+const LINGERIE_BRANDS = [
+  ['Intimissimi', 'https://www.intimissimi.com/de/', '€€', ['Lingerie'], 'Best for lace bralettes + matching briefs, soft ivory and pink'],
+  ['Hunkemöller', 'https://www.hunkemoller.de', '€€', ['Lingerie'], 'Lots of lace bralette sets – pick the simple ones'],
+  ["Women'secret", 'https://womensecret.com/de/de', '€', ['Lingerie'], 'Cute cotton sets, small prints and pastels'],
+];
+const ADD_LINGERIE_TAG = ['& other stories', 'uniqlo', 'h&m'];
 const brandRec = ([name, url, tier, tags, goodFor]) => ({ kind: 'brand', name, url, tier, tags, goodFor, products: [], mySize: '', fitNote: '' });
 
 // Things added after the first version, so people who already have data get them too.
@@ -69,6 +76,17 @@ export const MIGRATIONS = [
   { id: 'add-budget-brands-dec26', run: async (db) => {
     const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
     for (const b of BUDGET_BRANDS) if (!have.has(b[0].toLowerCase())) await db.put(brandRec(b));
+  } },
+  { id: 'add-lingerie-dec26', run: async (db) => {
+    const brands = await db.all('brand');
+    const have = new Set(brands.map(b => b.name.toLowerCase()));
+    for (const b of LINGERIE_BRANDS) if (!have.has(b[0].toLowerCase())) await db.put(brandRec(b));
+    for (const b of brands) {
+      if (ADD_LINGERIE_TAG.includes(b.name.toLowerCase()) && !(b.tags || []).includes('Lingerie')) {
+        b.tags = [...(b.tags || []), 'Lingerie'];
+        await db.put(b);
+      }
+    }
   } },
 ];
 
@@ -158,6 +176,8 @@ export function seedRecords() {
   brand('Vinted', 'https://www.vinted.de', '€', ['Secondhand'], 'Claudie Pierlot, Sézane, ba&sh, Polène for much less');
   MORE_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
   BUDGET_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
+  LINGERIE_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
+  out.filter(r => r.kind === 'brand' && ADD_LINGERIE_TAG.includes(r.name.toLowerCase())).forEach(r => { r.tags = [...r.tags, 'Lingerie']; });
 
   // Wishlist
   const wish = (name, brandName, price, url, type, color, status, note = '') =>
