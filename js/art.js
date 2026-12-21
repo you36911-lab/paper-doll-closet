@@ -239,10 +239,11 @@ function headInner({ eye, blush = '#EBA3B4', lip = '#D98A9A' } = {}) {
   h.push(`<ellipse cx="-22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/><ellipse cx="22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/>`);
   h.push(`<path d="M-5,29 Q0,27 5,29 Q0,33 -5,29 Z" fill="${lip}"/>`);
   h.push(`<path d="M-38,0 C-42,-40 -20,-49 0,-49 C20,-49 42,-40 38,0 C28,-13 14,-17 0,-17 C-14,-17 -28,-13 -38,0 Z" fill="${HAIR}"/>`);
-  h.push(`<path d="M-46,-6 C-44,-18 -39,-12 -35,-4 C-34,18 -34,36 -32,52 Q-38,60 -45,54 C-47,36 -47,14 -46,-6 Z M46,-6 C44,-18 39,-12 35,-4 C34,18 34,36 32,52 Q38,60 45,54 C47,36 47,14 46,-6 Z" fill="${HAIR}"/>`);
+  // face-framing locks: long, softly wavy, tapering to a point on the chest
+  h.push(`<path d="M-46,-8 C-44,-18 -39,-12 -35,-4 C-35,16 -33,30 -36,46 C-39,60 -34,70 -37,82 C-38,88 -41,92 -45,96 C-46,90 -48,84 -47,76 C-46,66 -52,56 -49,44 C-47,30 -48,12 -46,-8 Z M46,-8 C44,-18 39,-12 35,-4 C35,16 33,30 36,46 C39,60 34,70 37,82 C38,88 41,92 45,96 C46,90 48,84 47,76 C46,66 52,56 49,44 C47,30 48,12 46,-8 Z" fill="${HAIR}"/>`);
   return h.join('');
 }
-const backHair = (len = 83) => `<path d="M-45,-4 C-47,-42 -26,-52 0,-52 C26,-52 47,-42 45,-4 C47,24 49,${len - 31} 50,${len - 7} Q46,${len + 3} 37,${len - 1} Q30,${len + 5} 22,${len} L-22,${len} Q-30,${len + 5} -37,${len - 1} Q-46,${len + 3} -50,${len - 7} C-49,${len - 31} -47,24 -45,-4 Z" fill="${HAIR}"/>`;
+const backHair = (len = 118) => `<path d="M-45,-4 C-47,-42 -26,-52 0,-52 C26,-52 47,-42 45,-4 C47,16 44,32 49,${Math.min(50, len - 10)} ${len > 70 ? `C54,66 46,84 52,100 C56,110 52,${len - 4} 48,${len}` : `L48,${len}`} Q40,${len - 6} 32,${len + 2} Q22,${len - 6} 12,${len + 2} L-12,${len + 2} Q-22,${len - 6} -32,${len + 2} Q-40,${len - 6} -48,${len} ${len > 70 ? `C-52,${len - 4} -56,110 -52,100 C-46,84 -54,66 -49,50` : `L-49,${Math.min(50, len - 10)}`} C-44,32 -47,16 -45,-4 Z" fill="${HAIR}"/>`;
 
 export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   const o = { ...DEFAULT_OUTFIT, ...outfit };
@@ -262,7 +263,7 @@ export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
 
   const parts = [];
   // long hair behind everything
-  parts.push(`<g transform="${HEAD}">${backHair(83)}</g>`);
+  parts.push(`<g transform="${HEAD}">${backHair(118)}</g>`);
 
   const body = [];
   if (!hideHands) body.push(`<path d="M80,118 L70,170 L65,214 M140,118 L150,170 L155,214" fill="none" stroke="${SKIN}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -314,9 +315,11 @@ export function makeupShape(category, hex) {
 let gradCount = 0;
 export function faceSVG(look = {}) {
   const nail = look.nail || null;
-  const nails = nail ? [-24, -12, 0, 12, 24].map(x => `<path d="M${x - 4.5},76 L${x - 4.5},67 Q${x - 4.5},61 ${x},61 Q${x + 4.5},61 ${x + 4.5},67 L${x + 4.5},76 Z" fill="${nail}" stroke="${darker(nail, .2)}" stroke-width=".8"/>`).join('') : '';
+  const cid = 'fc' + (++gradCount);
+  const nails = nail ? [-24, -12, 0, 12, 24].map(x => `<path d="M${x - 4.5},78 L${x - 4.5},69 Q${x - 4.5},63 ${x},63 Q${x + 4.5},63 ${x + 4.5},69 L${x + 4.5},78 Z" fill="${nail}" stroke="${darker(nail, .2)}" stroke-width=".8"/>`).join('') : '';
   return `<svg viewBox="-58 -58 116 ${nail ? 138 : 116}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Makeup look preview">
-    ${backHair(50)}<rect x="-8" y="30" width="16" height="16" fill="${SKIN}"/>${headInner({ eye: look.eye, blush: look.blush, lip: look.lip })}${nails}
+    <defs><clipPath id="${cid}"><rect x="-60" y="-60" width="120" height="116" rx="14"/></clipPath></defs>
+    <g clip-path="url(#${cid})">${backHair(118)}<rect x="-8" y="30" width="16" height="30" fill="${SKIN}"/>${headInner({ eye: look.eye, blush: look.blush, lip: look.lip })}</g>${nails}
   </svg>`;
 }
 
