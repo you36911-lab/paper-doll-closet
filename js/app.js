@@ -566,9 +566,9 @@ const COLOR_FAMILIES = [
   ['white', 'White / cream', '#F5EFE4'], ['black', 'Black', '#26262B'], ['grey', 'Grey', '#A4A4AA'],
   ['beige', 'Beige / brown', '#C9AE8E'], ['pink', 'Pink', '#EBC1CC'], ['red', 'Red / burgundy', '#A8344A'],
   ['orange', 'Orange', '#E5A472'], ['yellow', 'Yellow', '#EBD88A'], ['green', 'Green', '#A9C2A0'],
-  ['blue', 'Blue / navy', '#8FB0D8'], ['purple', 'Purple / lilac', '#C8B8E0'],
+  ['lightblue', 'Light blue', '#BFD5EC'], ['blue', 'Blue / navy', '#5D7FAE'], ['purple', 'Purple / lilac', '#C8B8E0'],
 ];
-const QUICK_SWATCHES = [...COLOR_FAMILIES.map(f => f[2]), '#27304A', '#7A5640', '#BFD5EC'];
+const QUICK_SWATCHES = [...COLOR_FAMILIES.map(f => f[2]), '#27304A', '#7A5640'];
 function colorFamily(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null;
   const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
@@ -586,7 +586,7 @@ function colorFamily(hex) {
   if (h < 42) return 'orange';
   if (h < 68) return 'yellow';
   if (h < 170) return 'green';
-  if (h < 255) return 'blue';
+  if (h < 255) return l > .74 ? 'lightblue' : 'blue';
   return 'purple';
 }
 const SEASONS = [['spring', 'Spring'], ['summer', 'Summer'], ['autumn', 'Autumn'], ['winter', 'Winter']];
