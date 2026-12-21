@@ -29,6 +29,22 @@ let n = 0;
 const stamp = () => t0 + (n++) * 1000;
 const rec = (kind, data) => ({ id: `seed-${kind}-${n}`, kind, created: stamp(), ...data });
 
+
+// Brands added later (Dec 2026). Used for new installs and added once for existing data.
+const MORE_BRANDS = [
+  ['Damson Madder', 'https://damsonmadder.com', '€€', ['Knitwear', 'Preppy'], 'Playful, feminine London label – Peter Pan collar cardigans. Also on ASOS. Pick plain colours, some prints are loud'],
+  ['Maje', 'https://de.maje.com', '€€€', ['Outerwear', 'Preppy'], 'Tweed jackets, collar details – the lovelier French option'],
+  ['Sandro', 'https://de.sandro-paris.com', '€€€', ['Basics', 'Outerwear'], 'Cleaner French basics'],
+  ['Massimo Dutti', 'https://www.massimodutti.com/de', '€€', ['Basics', 'Knitwear'], 'Good-quality knits, blazers and shirts for work'],
+  ['Uniqlo', 'https://www.uniqlo.com/de/de/', '€', ['Basics', 'Knitwear'], 'Cheap merino knits and shirts, small sizes available'],
+  ['Self-Portrait', 'https://www.self-portrait.com', '€€€', ['Preppy'], 'Collars, bows, knit dresses – the "one day" dream brand'],
+  ['Vagabond', 'https://www.vagabond.com', '€€', ['Shoes'], 'Clean Mary Janes and loafers, easy to buy in Germany'],
+  ['Repetto', 'https://www.repetto.com', '€€€', ['Shoes'], 'The classic ballet flats and Mary Janes – last for years'],
+  ['Matin Kim', 'https://www.matinkim.com', '€€', ['Bags'], 'Clean Korean bags – check shipping to Germany before ordering'],
+  ['Bijou Brigitte', 'https://www.bijou-brigitte.com', '€', ['Accessories'], 'Cheap earrings and necklaces – go for silver tones'],
+];
+const brandRec = ([name, url, tier, tags, goodFor]) => ({ kind: 'brand', name, url, tier, tags, goodFor, products: [], mySize: '', fitNote: '' });
+
 // Things added after the first version, so people who already have data get them too.
 export const MIGRATIONS = [
   { id: 'add-coach', run: async (db) => {
@@ -37,6 +53,10 @@ export const MIGRATIONS = [
     await db.put({ kind: 'brand', name: 'Coach', url: 'https://www.coach.com', tier: '€€€', tags: ['Bags'],
       goodFor: 'Classic leather bags – Tabby and Brooklyn lines are medium-sized and easy to match. Check Vinted for pre-loved ones',
       products: [], mySize: '', fitNote: '' });
+  } },
+  { id: 'add-brands-dec26', run: async (db) => {
+    const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
+    for (const b of MORE_BRANDS) if (!have.has(b[0].toLowerCase())) await db.put(brandRec(b));
   } },
 ];
 
@@ -124,6 +144,7 @@ export function seedRecords() {
     { name: 'Numéro Neuf Mini', url: 'https://euro.polene-paris.com/products/numero-neuf-mini-textured-sea-foam', price: '$540', note: '16 × 27.5 × 15 cm' },
   ]);
   brand('Vinted', 'https://www.vinted.de', '€', ['Secondhand'], 'Claudie Pierlot, Sézane, ba&sh, Polène for much less');
+  MORE_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
 
   // Wishlist
   const wish = (name, brandName, price, url, type, color, status, note = '') =>
