@@ -243,7 +243,7 @@ details.adjust summary { cursor: pointer; font-size: 13px; color: var(--ink-soft
 
 /* Formulas */
 .formula-card { padding: 14px; display: grid; grid-template-columns: 110px 1fr; gap: 14px; cursor: pointer; text-align: left; }
-.formula-card svg { width: 110px; height: 220px; background: linear-gradient(#F6F1E8, #F6F1E8); border-radius: 10px; }
+.formula-card svg { width: 110px; height: 180px; background: linear-gradient(#F6F1E8, #F6F1E8); border-radius: 10px; }
 .formula-card ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: 13px; }
 .builder { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; }
 .builder-doll { position: sticky; top: 70px; align-self: start; background: #F6F1E8; border-radius: 16px; padding: 10px; }
@@ -272,7 +272,7 @@ details.adjust summary { cursor: pointer; font-size: 13px; color: var(--ink-soft
   .look-picker .eyebrow { text-align: center; }
   .builder-doll #doll { display: flex; justify-content: center; }
   .builder-doll #doll[hidden] { display: none; }
-  .builder-doll svg { height: 340px; width: 180px; max-height: none; }
+  .builder-doll svg { height: 340px; width: 208px; max-height: none; }
   .doll3d { height: 360px; }
 }
 @media (max-width: 560px) {
@@ -284,7 +284,7 @@ details.adjust summary { cursor: pointer; font-size: 13px; color: var(--ink-soft
   .drape-pair { gap: 8px; }
   .brands-grid { grid-template-columns: 1fr !important; }
   .formula-card { grid-template-columns: 84px 1fr; }
-  .formula-card svg { width: 84px; height: 168px; }
+  .formula-card svg { width: 84px; height: 138px; }
   .mk-card { grid-template-columns: 44px 1fr; padding: 11px; gap: 9px; }
   .mk-card svg { width: 44px; height: 44px; }
   .product-row { grid-template-columns: 1fr 1fr; }

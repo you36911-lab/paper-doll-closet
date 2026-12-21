@@ -69,12 +69,14 @@ function garment(piece) {
 }
 
 // ---- Garment layers -------------------------------------------------------
+const LEG_L = 'M85,214 C85,260 91,294 93,328 C94,354 96,376 96,392 L105,392 C105,376 106,354 107,328 C108,294 110,260 110,214 Z';
+const LEG_R = 'M110,214 C110,260 112,294 113,328 C114,354 115,376 115,392 L124,392 C124,376 126,354 127,328 C129,294 135,260 135,214 Z';
 
 function drawLegs(piece) {
   if (!piece || piece.type === 'none') return '';
   const { c, s } = garment(piece);
-  const L = 'M88,214 C88,262 94,296 95,330 C96,356 97,378 97,392 L104,392 C104,378 105,356 106,330 C107,296 109,262 109,214 Z';
-  const R = 'M111,214 C111,262 113,296 114,330 C115,356 116,378 116,392 L123,392 C123,378 124,356 125,330 C126,296 132,262 132,214 Z';
+  const L = LEG_L;
+  const R = LEG_R;
   if (piece.type === 'socks') {
     return p('M93,302 L107,302 C106,330 104,368 104,392 L97,392 C96,368 95,330 93,302 Z', c, s) +
       p('M113,302 L127,302 C125,330 124,368 123,392 L116,392 C116,368 115,330 113,302 Z', c, s) +
@@ -221,6 +223,27 @@ function drawRibbon(piece) {
 
 // ---- The doll ------------------------------------------------------------
 
+// Round face, hime-cut bangs and side locks, centred on (0, 0).
+function headInner({ eye, blush = '#EBA3B4', lip = '#D98A9A' } = {}) {
+  const h = [];
+  h.push(`<ellipse cx="0" cy="4" rx="35" ry="34" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>`);
+  if (eye) {
+    const gid = 'dl' + (++gradCount);
+    h.push(`<defs><linearGradient id="${gid}u" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${eye}" stop-opacity=".95"/><stop offset=".55" stop-color="${eye}" stop-opacity=".5"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${gid}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${eye}" stop-opacity=".8"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient></defs>
+      <path d="M-23,12 Q-14,19 -5,11.5 Q-9,2.5 -14,2.5 Q-20,3 -23,12 Z M5,11.5 Q14,19 23,12 Q20,3 14,2.5 Q9,2.5 5,11.5 Z" fill="url(#${gid}u)"/>
+      <path d="M-20,14 Q-14,17.5 -8,13.5 Q-13,21 -20,14 Z M8,13.5 Q14,17.5 20,14 Q13,21 8,13.5 Z" fill="url(#${gid}l)"/>`);
+  }
+  h.push(`<path d="M-21,12 q7,5.5 14,0 M7,12 q7,5.5 14,0" fill="none" stroke="${HAIR}" stroke-width="1.8" stroke-linecap="round"/>`);
+  h.push(`<path d="M-21,12 l-3,-3 M21,12 l3,-3" stroke="${HAIR}" stroke-width="1.4" stroke-linecap="round"/>`);
+  h.push(`<ellipse cx="-22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/><ellipse cx="22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/>`);
+  h.push(`<path d="M-5,29 Q0,27 5,29 Q0,33 -5,29 Z" fill="${lip}"/>`);
+  h.push(`<path d="M-38,0 C-42,-40 -20,-49 0,-49 C20,-49 42,-40 38,0 C28,-13 14,-17 0,-17 C-14,-17 -28,-13 -38,0 Z" fill="${HAIR}"/>`);
+  h.push(`<path d="M-46,-6 C-44,-18 -39,-12 -35,-4 C-34,18 -34,36 -32,52 Q-38,60 -45,54 C-47,36 -47,14 -46,-6 Z M46,-6 C44,-18 39,-12 35,-4 C34,18 34,36 32,52 Q38,60 45,54 C47,36 47,14 46,-6 Z" fill="${HAIR}"/>`);
+  return h.join('');
+}
+const backHair = (len = 83) => `<path d="M-45,-4 C-47,-42 -26,-52 0,-52 C26,-52 47,-42 45,-4 C47,24 49,${len - 31} 50,${len - 7} Q46,${len + 3} 37,${len - 1} Q30,${len + 5} 22,${len} L-22,${len} Q-30,${len + 5} -37,${len - 1} Q-46,${len + 3} -50,${len - 7} C-49,${len - 31} -47,24 -45,-4 Z" fill="${HAIR}"/>`;
+
 export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   const o = { ...DEFAULT_OUTFIT, ...outfit };
   const extra = o.extra || { type: 'none' };
@@ -231,46 +254,40 @@ export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   const handStroke = extra.type === 'gloves' ? darker(extra.color) : SKIN_LINE;
   const hideHands = o.outer && o.outer.type === 'cape';
 
+  // Doll proportions: a big round head on a short, soft body.
+  // Clothes are drawn in "body space" and squashed into shape with one transform.
+  const BODY = 'translate(110 142) scale(1.12 0.74) translate(-110 -100)';
+  const HEAD = 'translate(110 104)';
+  const HAT = 'translate(110 100) scale(1.27) translate(-110 -60)';
+
   const parts = [];
-  // back hair
-  parts.push(`<path d="M72,70 C62,16 158,16 148,70 C156,102 160,142 152,170 C144,164 138,156 135,134 L85,134 C82,156 76,164 68,170 C60,142 64,102 72,70 Z" fill="${HAIR}"/>`);
-  // skin
-  if (!hideHands) parts.push(`<path d="M80,118 L70,170 L65,214 M140,118 L150,170 L155,214" fill="none" stroke="${SKIN}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>`);
-  parts.push(p('M88,214 C88,262 94,296 95,330 C96,356 97,378 97,392 L104,392 C104,378 105,356 106,330 C107,296 109,262 109,214 Z', SKIN, SKIN_LINE));
-  parts.push(p('M111,214 C111,262 113,296 114,330 C115,356 116,378 116,392 L123,392 C123,378 124,356 125,330 C126,296 132,262 132,214 Z', SKIN, SKIN_LINE));
-  parts.push(`<rect x="102" y="86" width="16" height="26" fill="${SKIN}"/>`);
-  // base slip so the doll is never bare
-  if (!hideHands) parts.push(p('M81,110 Q110,103 139,110 L136,228 L84,228 Z', '#EDE8E0', '#D8D1C5'));
-  // head + face
-  parts.push(`<ellipse cx="110" cy="62" rx="27" ry="31" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>`);
-  if (eye) {
-    const gid = 'dl' + (++gradCount);
-    parts.push(`<defs><linearGradient id="${gid}u" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${eye}" stop-opacity=".95"/><stop offset=".55" stop-color="${eye}" stop-opacity=".5"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient>
-      <linearGradient id="${gid}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${eye}" stop-opacity=".8"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient></defs>
-      <path d="M93,64 Q101,69 109,63.5 Q105,54 100,55 Q95,56 93,64 Z M111,63.5 Q119,69 127,64 Q125,56 120,55 Q115,54 111,63.5 Z" fill="url(#${gid}u)"/>
-      <path d="M96,65.5 Q101,68.5 107,65 Q102,72 96,65.5 Z M113,65 Q119,68.5 124,65.5 Q118,72 113,65 Z" fill="url(#${gid}l)"/>`);
-  }
-  parts.push(`<path d="M95,64 q6,4 12,0 M113,64 q6,4 12,0" fill="none" stroke="${HAIR}" stroke-width="1.5" stroke-linecap="round"/>`);
-  parts.push(`<path d="M95,64 l-2.5,-3 M125,64 l2.5,-3" stroke="${HAIR}" stroke-width="1.2" stroke-linecap="round"/>`);
-  parts.push(`<ellipse cx="95" cy="75" rx="6.5" ry="3.8" fill="${blush}" opacity=".6"/><ellipse cx="125" cy="75" rx="6.5" ry="3.8" fill="${blush}" opacity=".6"/>`);
-  parts.push(`<path d="M104,83 Q110,80 116,83 Q110,88 104,83 Z" fill="${lip}"/>`);
-  // clothes
-  parts.push(drawLegs(o.legs));
-  parts.push(drawShoes(o.shoes));
-  parts.push(drawBottom(o.bottom));
-  parts.push(drawTop(o.top, hideHands));
-  parts.push(drawOuter(o.outer));
-  if (extra.type === 'scarf') parts.push(drawScarf(extra));
-  parts.push(drawBag(o.bag));
-  if (!hideHands) parts.push(`<circle cx="65" cy="220" r="6.5" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/><circle cx="155" cy="220" r="6.5" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/>`);
-  // front hair + bangs
-  parts.push(`<path d="M82,60 C76,14 144,14 138,60 C126,45 94,45 82,60 Z" fill="${HAIR}"/>`);
-  parts.push(`<path d="M84,56 C77,90 84,120 77,148 Q79,158 86,152 C90,134 92,112 92,86 Z M136,56 C143,90 136,120 143,148 Q141,158 134,152 C130,134 128,112 128,86 Z" fill="${HAIR}"/>`);
-  parts.push(drawHat(o.hat));
-  if (extra.type === 'ribbon') parts.push(drawRibbon(extra));
+  // long hair behind everything
+  parts.push(`<g transform="${HEAD}">${backHair(83)}</g>`);
+
+  const body = [];
+  if (!hideHands) body.push(`<path d="M80,118 L70,170 L65,214 M140,118 L150,170 L155,214" fill="none" stroke="${SKIN}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`);
+  body.push(p(LEG_L, SKIN, SKIN_LINE));
+  body.push(p(LEG_R, SKIN, SKIN_LINE));
+  body.push(`<rect x="102" y="86" width="16" height="26" fill="${SKIN}"/>`);
+  if (!hideHands) body.push(p('M81,110 Q110,103 139,110 L136,228 L84,228 Z', '#EDE8E0', '#D8D1C5'));
+  body.push(drawLegs(o.legs));
+  body.push(drawShoes(o.shoes));
+  body.push(drawBottom(o.bottom));
+  body.push(drawTop(o.top, hideHands));
+  body.push(drawOuter(o.outer));
+  if (extra.type === 'scarf') body.push(drawScarf(extra));
+  body.push(drawBag(o.bag));
+  if (!hideHands) body.push(`<ellipse cx="65" cy="220" rx="5.8" ry="8.8" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/><ellipse cx="155" cy="220" rx="5.8" ry="8.8" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/>`);
+  parts.push(`<g transform="${BODY}">${body.join('')}</g>`);
+
+  parts.push(`<g transform="${HEAD}">${headInner({ eye, blush, lip })}</g>`);
+
+  const hatT = o.hat && o.hat.type === 'bucket' ? 'translate(110 88) scale(1.62 1.32) translate(-110 -54)' : HAT;
+  parts.push(`<g transform="${hatT}">${drawHat(o.hat)}</g>`);
+  if (extra.type === 'ribbon') parts.push(`<g transform="${HAT}">${drawRibbon(extra)}</g>`);
 
   const label = opts.label || 'Paper doll outfit preview';
-  return `<svg viewBox="0 0 220 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}">${parts.join('')}</svg>`;
+  return `<svg viewBox="0 20 220 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}">${parts.join('')}</svg>`;
 }
 
 // ---- Makeup shapes ------------------------------------------------------
@@ -296,25 +313,10 @@ export function makeupShape(category, hex) {
 
 let gradCount = 0;
 export function faceSVG(look = {}) {
-  const gid = 'fs' + (++gradCount);
-  const eye = look.eye || '#D9D2E8';
-  const blush = look.blush || '#EBA3B4';
-  const lip = look.lip || '#D98A9A';
   const nail = look.nail || null;
-  const nails = nail ? [30, 45, 60, 75, 90].map(x => `<path d="M${x - 5},118 L${x - 5},109 Q${x - 5},103 ${x},103 Q${x + 5},103 ${x + 5},109 L${x + 5},118 Z" fill="${nail}" stroke="${darker(nail, .2)}" stroke-width=".8"/>`).join('') : '';
-  return `<svg viewBox="0 0 120 122" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Makeup look preview">
-    <path d="M21,58 C12,2 108,2 99,58 C105,78 105,96 99,104 L21,104 C15,96 15,78 21,58 Z" fill="${HAIR}"/>
-    <ellipse cx="60" cy="56" rx="31" ry="36" fill="${SKIN}" stroke="${SKIN_LINE}"/>
-    ${look.eye ? `<defs>
-      <linearGradient id="${gid}u" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${eye}" stop-opacity=".95"/><stop offset=".55" stop-color="${eye}" stop-opacity=".55"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient>
-      <linearGradient id="${gid}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${eye}" stop-opacity=".8"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient></defs>
-    <path d="M36,56 Q47,62 58,55 Q54,45 47,44.5 Q40,45 36,56 Z M62,55 Q73,62 84,56 Q80,45 73,44.5 Q66,45 62,55 Z" fill="url(#${gid}u)"/>
-    <path d="M40,58 Q47,62 56,57 Q49,66 40,58 Z M64,57 Q73,62 80,58 Q71,66 64,57 Z" fill="url(#${gid}l)"/>` : ''}
-    <path d="M39,56 q8,5 16,0 M65,56 q8,5 16,0" fill="none" stroke="${HAIR}" stroke-width="1.6" stroke-linecap="round"/>
-    <ellipse cx="41" cy="69" rx="8" ry="4.5" fill="${blush}" opacity=".6"/><ellipse cx="79" cy="69" rx="8" ry="4.5" fill="${blush}" opacity=".6"/>
-    <path d="M52,79 Q60,75 68,79 Q60,86 52,79 Z" fill="${lip}"/>
-    <path d="M25,52 C16,-2 104,-2 95,52 C80,36 40,36 25,52 Z" fill="${HAIR}"/>
-    ${nails}
+  const nails = nail ? [-24, -12, 0, 12, 24].map(x => `<path d="M${x - 4.5},76 L${x - 4.5},67 Q${x - 4.5},61 ${x},61 Q${x + 4.5},61 ${x + 4.5},67 L${x + 4.5},76 Z" fill="${nail}" stroke="${darker(nail, .2)}" stroke-width=".8"/>`).join('') : '';
+  return `<svg viewBox="-58 -58 116 ${nail ? 138 : 116}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Makeup look preview">
+    ${backHair(50)}<rect x="-8" y="30" width="16" height="16" fill="${SKIN}"/>${headInner({ eye: look.eye, blush: look.blush, lip: look.lip })}${nails}
   </svg>`;
 }
 
