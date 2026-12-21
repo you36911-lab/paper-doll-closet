@@ -1,6 +1,6 @@
 import * as db from './db.js';
 import {
-  dollSVG, faceSVG, makeupShape, itemSVG, SLOTS, DEFAULT_OUTFIT, NEUTRALS, ITEM_TYPES,
+  dollSVG, faceSVG, makeupShape, itemSVG, SLOTS, DEFAULT_OUTFIT, NEUTRALS, ITEM_TYPES, ITEM_CATEGORIES, categoryOf,
   optionLabel, LOGO,
 } from './art.js';
 import { DRAPE_SETS, seedRecords } from './seed.js';
@@ -91,7 +91,7 @@ const state = {
   colors: { set: 'My palette', slot: 'A', A: { name: 'Powder blue', hex: '#B7CDE8' }, B: { name: 'Black', hex: '#111114' }, selfie: null },
   makeup: { cat: 'all' },
   brands: { q: '', tag: 'All' },
-  wishlist: { status: 'all' },
+  wishlist: { status: 'all', cat: 'all' },
   mood: { tag: 'All' },
   dollView: '3d',
 };
@@ -567,7 +567,8 @@ async function viewWishlist(token) {
   const s = state.wishlist;
   const items = (await db.all('wish')).reverse();
   if (stale(token)) return;
-  const shown = s.status === 'all' ? items : items.filter(w => w.status === s.status);
+  const shown = items.filter(w => (s.status === 'all' || w.status === s.status) && (s.cat === 'all' || categoryOf(w.type) === s.cat));
+  const count = cat => items.filter(w => cat === 'all' || categoryOf(w.type) === cat).length;
   const imgs = await Promise.all(shown.map(wishImage));
   if (stale(token)) return;
 
@@ -577,8 +578,12 @@ async function viewWishlist(token) {
       <p>Things you're eyeing. Add a photo or an image link so you can see them at a glance.</p></div>
       <button class="btn" id="add-wish">${ICON.plus} Add item</button>
     </div>
-    <div class="chips" style="margin-bottom:16px">
-      <button class="chip ${s.status === 'all' ? 'on' : ''}" data-status="all">All</button>
+    <div class="chips" style="margin-bottom:8px" aria-label="Category">
+      <button class="chip ${s.cat === 'all' ? 'on' : ''}" data-wcat="all">Everything <span class="hint">${count('all')}</span></button>
+      ${ITEM_CATEGORIES.map(([k, l]) => `<button class="chip ${s.cat === k ? 'on' : ''}" data-wcat="${k}">${l} <span class="hint">${count(k)}</span></button>`).join('')}
+    </div>
+    <div class="chips" style="margin-bottom:16px" aria-label="Status">
+      <button class="chip ${s.status === 'all' ? 'on' : ''}" data-status="all">Any status</button>
       ${STATUSES.map(([k, l]) => `<button class="chip ${s.status === k ? 'on' : ''}" data-status="${k}">${l}</button>`).join('')}
     </div>
     ${shown.length ? `<div class="grid grid-cards">${shown.map((w, i) => `
@@ -591,7 +596,8 @@ async function viewWishlist(token) {
 
   wireFallbacks();
   $$('[data-status]').forEach(b => b.onclick = () => { s.status = b.dataset.status; render(); });
-  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: 'cardigan', color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '' });
+  $$('[data-wcat]').forEach(b => b.onclick = () => { s.cat = b.dataset.wcat; render(); });
+  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: s.cat === 'all' ? 'cardigan' : ITEM_TYPES.find(t => t[2] === s.cat)[0], color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '' });
   $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
 }
 
@@ -626,7 +632,7 @@ async function wishModal(rec) {
       <div class="field"><label for="w-url">Link</label><input type="url" id="w-url" value="${esc(rec.url)}" placeholder="https://"></div>
       <div class="field-row">
         <div class="field"><label for="w-status">Status</label><select id="w-status">${STATUSES.map(([k, l]) => `<option value="${k}" ${rec.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div class="field"><label for="w-type">Type</label><select id="w-type">${ITEM_TYPES.map(([k, l]) => `<option value="${k}" ${rec.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="field"><label for="w-type">Category</label><select id="w-type">${ITEM_CATEGORIES.map(([ck, cl]) => `<optgroup label="${cl}">${ITEM_TYPES.filter(t => t[2] === ck).map(([k, l]) => `<option value="${k}" ${rec.type === k ? 'selected' : ''}>${l}</option>`).join('')}</optgroup>`).join('')}</select></div>
       </div>
       <div class="field"><label for="w-color">Colour (for the drawing)</label><div class="color-input-row"><input type="color" id="w-color" value="${rec.color || '#BFD5EC'}"></div></div>
       <div class="field"><label for="w-note">Note</label><textarea id="w-note">${esc(rec.note)}</textarea></div>

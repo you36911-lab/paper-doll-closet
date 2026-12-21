@@ -348,10 +348,21 @@ export function faceSVG(look = {}) {
 
 // ---- Item silhouettes for wishlist placeholders ----------------------------
 
-export const ITEM_TYPES = [
-  ['cardigan', 'Cardigan / knit'], ['blouse', 'Shirt / blouse'], ['outer', 'Jacket / coat'], ['cape', 'Cape'],
-  ['skirt', 'Skirt / skort'], ['trousers', 'Trousers'], ['bag', 'Bag'], ['shoes', 'Shoes'], ['hat', 'Hat'], ['accessory', 'Accessory'], ['beauty', 'Beauty'],
+export const ITEM_CATEGORIES = [
+  ['clothes', 'Clothes'], ['bags', 'Bags'], ['shoes', 'Shoes'], ['accessories', 'Accessories'], ['makeup', 'Makeup'], ['nails', 'Nails'],
 ];
+// [key, label, category]
+export const ITEM_TYPES = [
+  ['cardigan', 'Cardigan / knit', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'], ['outer', 'Jacket / coat', 'clothes'], ['cape', 'Cape', 'clothes'],
+  ['skirt', 'Skirt / skort', 'clothes'], ['trousers', 'Trousers', 'clothes'], ['tights', 'Tights / socks', 'clothes'],
+  ['bag', 'Bag', 'bags'],
+  ['shoes', 'Shoes', 'shoes'],
+  ['hat', 'Hat', 'accessories'], ['jewelry', 'Jewellery', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
+  ['scarf', 'Scarf', 'accessories'], ['gloves', 'Gloves', 'accessories'],
+  ['beauty', 'Lip / eye / face makeup', 'makeup'], ['skincare', 'Skincare', 'makeup'],
+  ['nails', 'Nail polish', 'nails'],
+];
+export const categoryOf = type => (ITEM_TYPES.find(t => t[0] === type) || [, , 'accessories'])[2];
 
 export function itemSVG(type, hex = '#BFD5EC') {
   const c = hex, s = darker(c), l = lighter(c, .4);
@@ -385,6 +396,23 @@ export function itemSVG(type, hex = '#BFD5EC') {
         `<path d="M20,78 L44,78 M50,56 L74,56" stroke="${s}" stroke-width="2.4" stroke-linecap="round"/>`);
     case 'hat':
       return w(`<ellipse cx="50" cy="62" rx="40" ry="14" fill="${c}" stroke="${s}" stroke-width="1.4"/><path d="M16,62 Q50,76 84,58" fill="none" stroke="${s}"/><circle cx="48" cy="46" r="3" fill="${s}"/>`);
+    case 'tights':
+      return w(`<path d="M32,12 L68,12 L68,30 L62,108 L52,108 L50,42 L48,108 L38,108 L32,30 Z" fill="${c}" opacity=".85" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/><path d="M32,18 L68,18" stroke="${s}"/>`);
+    case 'jewelry':
+      return w(`<path d="M18,14 Q50,78 82,14" fill="none" stroke="${s}" stroke-width="2"/><circle cx="50" cy="66" r="9" fill="${c}" stroke="${s}" stroke-width="1.4"/><circle cx="47" cy="63" r="2.5" fill="#fff" opacity=".8"/>
+        <circle cx="30" cy="96" r="7" fill="#F7F4EE" stroke="#CFC8BC"/><circle cx="70" cy="96" r="7" fill="#F7F4EE" stroke="#CFC8BC"/><path d="M30,84 L30,89 M70,84 L70,89" stroke="${s}" stroke-width="1.6"/>`);
+    case 'hairacc':
+      return w(`<rect x="14" y="50" width="72" height="20" rx="10" fill="${c}" stroke="${s}" stroke-width="1.4"/>` + [24, 36, 50, 64, 76].map(x => `<circle cx="${x}" cy="60" r="4.2" fill="#FBF9F4" stroke="#D9D2C6" stroke-width=".8"/>`).join(''));
+    case 'scarf':
+      return w(P('M30,12 L70,12 L70,96 L30,96 Z') + `<path d="M30,34 L70,34 M30,58 L70,58 M42,12 L42,96 M58,12 L58,96" stroke="${l}" stroke-width="3" opacity=".7"/>` +
+        [33, 38, 43, 48, 53, 58, 63, 68].map(x => `<path d="M${x},96 L${x},108" stroke="${s}" stroke-width="1.6" stroke-linecap="round"/>`).join(''));
+    case 'gloves':
+      return w(P('M30,104 L30,60 Q30,52 36,52 L36,30 Q36,25 40.5,25 Q45,25 45,30 L45,46 L46,24 Q46,19 50.5,19 Q55,19 55,24 L55,46 L56,28 Q56,23 60.5,23 Q65,23 65,28 L65,62 Q66,66 70,61 L75,55 Q79,51 82,55 Q84,59 80,63 L67,82 L67,104 Z') +
+        `<rect x="28" y="96" width="41" height="12" rx="3" fill="${l}" stroke="${s}" stroke-width="1.2"/>`);
+    case 'nails':
+      return w(`<rect x="41" y="14" width="18" height="38" rx="3" fill="#3A3A40"/><rect x="28" y="50" width="44" height="56" rx="12" fill="${c}" stroke="${s}" stroke-width="1.4"/><path d="M36,60 Q38,80 36,96" stroke="#fff" stroke-width="3" opacity=".55" fill="none" stroke-linecap="round"/>`);
+    case 'skincare':
+      return w(`<path d="M34,14 L66,14 L62,96 L38,96 Z" fill="${l}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/><rect x="36" y="96" width="28" height="12" rx="2" fill="#C9C3B8"/><rect x="40" y="40" width="20" height="26" rx="2" fill="#fff" opacity=".75"/><path d="M34,14 L66,14" stroke="${s}" stroke-width="3"/>`);
     case 'beauty':
       return w(`<rect x="38" y="56" width="24" height="46" rx="3" fill="#D7D3CC"/><path d="M40,56 L40,26 Q50,8 60,20 L60,56 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/><rect x="35" y="52" width="30" height="7" rx="2" fill="#C3BDB3"/>`);
     default: // accessory: a bow
