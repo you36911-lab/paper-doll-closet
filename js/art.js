@@ -245,7 +245,7 @@ export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   parts.push(p('M81,110 Q110,103 139,110 L136,228 L84,228 Z', '#EDE8E0', '#D8D1C5'));
   // head + face
   parts.push(`<ellipse cx="110" cy="62" rx="27" ry="31" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>`);
-  if (eye) parts.push(`<path d="M94,64 Q101,55 108,64 Q101,61 94,64 Z M112,64 Q119,55 126,64 Q119,61 112,64 Z" fill="${eye}" opacity=".9"/>`);
+  if (eye) parts.push(`<path d="M94,64 Q101,55 108,64 Q101,61 94,64 Z M112,64 Q119,55 126,64 Q119,61 112,64 Z" fill="${eye}" opacity=".9"/><path d="M95,66 Q101,73 107,66 Q101,68 95,66 Z M113,66 Q119,73 125,66 Q119,68 113,66 Z" fill="${eye}" opacity=".75"/>`);
   parts.push(`<path d="M95,64 q6,4 12,0 M113,64 q6,4 12,0" fill="none" stroke="${HAIR}" stroke-width="1.5" stroke-linecap="round"/>`);
   parts.push(`<path d="M107,64 l-3,-2.5 M125,64 l2.5,-3" stroke="${HAIR}" stroke-width="1.2" stroke-linecap="round"/>`);
   parts.push(`<ellipse cx="95" cy="75" rx="6.5" ry="3.8" fill="${blush}" opacity=".6"/><ellipse cx="125" cy="75" rx="6.5" ry="3.8" fill="${blush}" opacity=".6"/>`);
@@ -260,7 +260,7 @@ export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   parts.push(drawBag(o.bag));
   if (!hideHands) parts.push(`<circle cx="65" cy="220" r="6.5" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/><circle cx="155" cy="220" r="6.5" fill="${handColor}" stroke="${handStroke}" stroke-width="1"/>`);
   // front hair + bangs
-  parts.push(`<path d="M82,60 C80,24 140,24 138,60 C128,44 118,42 110,47 C101,42 92,46 82,60 Z" fill="${HAIR}"/>`);
+  parts.push(`<path d="M82,60 C76,14 144,14 138,60 C126,45 94,45 82,60 Z" fill="${HAIR}"/>`);
   parts.push(`<path d="M84,56 C76,92 84,122 74,156 C86,146 90,118 92,86 Z M136,56 C144,92 136,122 146,156 C134,146 130,118 128,86 Z" fill="${HAIR}"/>`);
   parts.push(drawHat(o.hat));
   if (extra.type === 'ribbon') parts.push(drawRibbon(extra));
@@ -300,10 +300,11 @@ export function faceSVG(look = {}) {
     <path d="M21,58 C12,2 108,2 99,58 C105,78 105,96 99,104 L21,104 C15,96 15,78 21,58 Z" fill="${HAIR}"/>
     <ellipse cx="60" cy="56" rx="31" ry="36" fill="${SKIN}" stroke="${SKIN_LINE}"/>
     <path d="M37,56 Q47,43 57,56 Q47,52 37,56 Z M63,56 Q73,43 83,56 Q73,52 63,56 Z" fill="${eye}" opacity=".9"/>
+    <path d="M38,58 Q47,69 56,58 Q47,61 38,58 Z M64,58 Q73,69 82,58 Q73,61 64,58 Z" fill="${eye}" opacity=".75"/>
     <path d="M39,56 q8,5 16,0 M65,56 q8,5 16,0" fill="none" stroke="${HAIR}" stroke-width="1.6" stroke-linecap="round"/>
     <ellipse cx="41" cy="69" rx="8" ry="4.5" fill="${blush}" opacity=".6"/><ellipse cx="79" cy="69" rx="8" ry="4.5" fill="${blush}" opacity=".6"/>
     <path d="M52,79 Q60,75 68,79 Q60,86 52,79 Z" fill="${lip}"/>
-    <path d="M26,54 C18,0 102,0 94,54 C84,36 72,33 60,39 C48,33 36,36 27,54 Z" fill="${HAIR}"/>
+    <path d="M25,52 C16,-2 104,-2 95,52 C80,36 40,36 25,52 Z" fill="${HAIR}"/>
     ${nails}
   </svg>`;
 }
