@@ -592,9 +592,12 @@ const SEASONS = [['spring', 'Spring'], ['summer', 'Summer'], ['autumn', 'Autumn'
 const seasonsOf = w => (w.seasons && w.seasons.length) ? w.seasons : [];
 const toggleIn = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 
+const photosOf = w => (w.photoIds && w.photoIds.length) ? w.photoIds : (w.photoId ? [w.photoId] : []);
+
 async function wishImage(w) {
-  if (w.photoId) {
-    const u = await db.blobUrl(w.photoId);
+  const first = photosOf(w)[0];
+  if (first) {
+    const u = await db.blobUrl(first);
     if (u) return `<img src="${u}" alt="">`;
   }
   if (safeUrl(w.imageUrl)) return `<img src="${esc(safeUrl(w.imageUrl))}" alt="" referrerpolicy="no-referrer" data-fallback="${w.type || 'accessory'}|${w.color || '#BFD5EC'}">`;
@@ -715,7 +718,7 @@ async function viewWishlist(token) {
     </div>
     ${shown.length ? `<div class="grid grid-cards">${shown.map((w, i) => `
       <button class="card wish-card" data-wish="${w.id}">
-        <div class="wish-img">${imgs[i]}</div>
+        <div class="wish-img">${imgs[i]}${photosOf(w).length > 1 ? `<span class="photo-count">+${photosOf(w).length - 1}</span>` : ''}</div>
         <div class="wish-info"><div class="name">${esc(w.name)}</div>
           <div class="meta"><span>${esc(w.brand || '')}</span><span>${esc(w.price || '')}</span></div>
           <div>${statusPill(w.status)}</div></div>
@@ -745,24 +748,52 @@ async function viewWishlist(token) {
 async function wishModal(rec) {
   const isNew = !rec.id;
   const brands = await db.all('brand');
-  let photoId = rec.photoId || '';
-  let newPhoto = null;
+  let photos = [...photosOf(rec)];   // current order; first = cover
+  const added = [];                   // uploaded in this dialog (cleaned up if you cancel)
+  let saved = false;
+  let cur = 0;
   const preview = async () => {
-    const temp = { ...rec, photoId: newPhoto || photoId, imageUrl: $('#w-img').value, type: $('#w-type').value, color: $('#w-color').value };
-    $('#w-preview').innerHTML = await wishImage(temp);
-    wireFallbacks($('#w-preview'));
+    const gal = $('#w-gallery');
+    if (!gal) return;
+    if (!photos.length) {
+      const temp = { ...rec, photoIds: [], photoId: '', imageUrl: $('#w-img').value, type: $('#w-type').value, color: $('#w-color').value };
+      gal.innerHTML = `<div class="gal-track"><div class="gal-slide">${await wishImage(temp)}</div></div>`;
+      wireFallbacks(gal);
+      $('#w-thumbs').innerHTML = '';
+      $('#w-clear').hidden = true;
+      return;
+    }
+    cur = Math.min(cur, photos.length - 1);
+    const urls = await Promise.all(photos.map(id => db.blobUrl(id)));
+    gal.innerHTML = `<div class="gal-track" id="w-track">${urls.map((u, i) => `<div class="gal-slide"><img src="${u}" alt="Photo ${i + 1} of ${urls.length}"></div>`).join('')}</div>
+      ${photos.length > 1 ? `<button type="button" class="gal-nav prev" aria-label="Previous photo">‹</button><button type="button" class="gal-nav next" aria-label="Next photo">›</button>
+      <div class="gal-dots">${photos.map((_, i) => `<span class="${i === cur ? 'on' : ''}"></span>`).join('')}</div>` : ''}`;
+    $('#w-thumbs').innerHTML = urls.map((u, i) => `<button type="button" class="gal-thumb ${i === cur ? 'on' : ''}" data-ti="${i}" aria-label="Show photo ${i + 1}"><img src="${u}" alt="">${i === 0 ? '<span class="cover-tag">Cover</span>' : ''}</button>`).join('');
+    $('#w-clear').hidden = false;
+    $('#w-cover').hidden = cur === 0;
+    const track = $('#w-track');
+    const go = i => { cur = (i + photos.length) % photos.length; track.scrollTo({ left: cur * track.clientWidth, behavior: 'smooth' }); mark(); };
+    const mark = () => {
+      $$('.gal-dots span', gal).forEach((d, i) => d.classList.toggle('on', i === cur));
+      $$('.gal-thumb').forEach((t, i) => t.classList.toggle('on', i === cur));
+      $('#w-cover').hidden = cur === 0;
+    };
+    requestAnimationFrame(() => { track.scrollLeft = cur * track.clientWidth; });
+    let t; track.onscroll = () => { clearTimeout(t); t = setTimeout(() => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== cur) { cur = i; mark(); } }, 80); };
+    if ($('.gal-nav.prev', gal)) { $('.gal-nav.prev', gal).onclick = () => go(cur - 1); $('.gal-nav.next', gal).onclick = () => go(cur + 1); }
+    $$('[data-ti]').forEach(b => b.onclick = () => go(+b.dataset.ti));
   };
   openModal({
     title: isNew ? 'Add to wishlist' : 'Edit item',
     body: `
-      <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:12px">
-        <div class="thumb-preview" id="w-preview"></div>
-        <div style="display:grid;gap:8px;flex:1">
-          <button type="button" class="btn small ghost" id="w-upload">Upload photo</button>
-          <button type="button" class="btn small ghost" id="w-clear">Remove photo</button>
-          <span class="hint">No photo? A little drawing is shown instead.</span>
-        </div>
+      <div class="gallery" id="w-gallery"></div>
+      <div class="gal-thumbs" id="w-thumbs"></div>
+      <div class="btn-row gal-actions">
+        <button type="button" class="btn small ghost" id="w-upload">${ICON.plus} Add photos</button>
+        <button type="button" class="btn small ghost" id="w-cover" hidden>Make cover</button>
+        <button type="button" class="btn small ghost" id="w-clear" hidden>Remove this photo</button>
       </div>
+      <p class="hint" style="margin:4px 0 12px">You can pick several photos at once (e.g. bra + briefs of a set). The first one is shown on the card. No photo? A little drawing is shown instead.</p>
       <div class="field"><label for="w-img">…or image link</label><input type="url" id="w-img" value="${esc(rec.imageUrl)}" placeholder="https:// (right-click an image → copy image address)"></div>
       <div class="field"><label for="w-name">Item</label><input type="text" id="w-name" value="${esc(rec.name)}"></div>
       <div class="field-row">
@@ -795,33 +826,38 @@ async function wishModal(rec) {
   preview();
   ['w-img', 'w-type', 'w-color'].forEach(id => $('#' + id).addEventListener('change', preview));
   $('#w-upload').onclick = async () => {
-    const [file] = await pickFile();
-    if (!file) return;
-    if (newPhoto) await removePhoto(newPhoto);
-    newPhoto = await savePhoto(file);
+    const files = await pickFile({ multiple: true });
+    if (!files.length) return;
+    const btn = $('#w-upload'); btn.disabled = true;
+    for (const f of files) { const id = await savePhoto(f); added.push(id); photos.push(id); }
+    btn.disabled = false;
+    cur = photos.length - files.length;
     preview();
   };
-  $('#w-clear').onclick = async () => {
-    if (newPhoto) { await removePhoto(newPhoto); newPhoto = null; }
-    photoId = ''; $('#w-img').value = '';
-    preview();
-  };
+  $('#w-clear').onclick = () => { photos.splice(cur, 1); preview(); };
+  $('#w-cover').onclick = () => { const [p] = photos.splice(cur, 1); photos.unshift(p); cur = 0; preview(); };
+  modal.addEventListener('close', async () => {
+    if (saved) return;
+    for (const id of added) await removePhoto(id);   // cancelled: drop the uploads from this dialog
+  }, { once: true });
   $('#w-save').onclick = async () => {
     const name = $('#w-name').value.trim();
     if (!name) { const er = $('#w-err'); er.textContent = 'Give the item a name.'; er.hidden = false; return; }
-    const finalPhoto = newPhoto || photoId;
-    if (rec.photoId && rec.photoId !== finalPhoto) await removePhoto(rec.photoId);
+    for (const id of photosOf(rec)) if (!photos.includes(id)) await removePhoto(id);
+    for (const id of added) if (!photos.includes(id)) await removePhoto(id);
+    saved = true;
     Object.assign(rec, {
       kind: 'wish', name, brand: $('#w-brand').value.trim(), price: $('#w-price').value.trim(), url: safeUrl($('#w-url').value),
       status: $('#w-status').value, type: $('#w-type').value, color: $('#w-color').value, note: $('#w-note').value.trim(),
-      imageUrl: safeUrl($('#w-img').value), photoId: finalPhoto,
+      imageUrl: safeUrl($('#w-img').value), photoIds: [...photos], photoId: photos[0] || '',
       seasons: $$('[data-season].on').map(b => b.dataset.season),
     });
     await db.put(rec); closeModal(); render();
   };
   if (!isNew) $('#w-del').onclick = async () => {
     if (!confirm('Delete this item?')) return;
-    await removePhoto(rec.photoId); if (newPhoto) await removePhoto(newPhoto);
+    for (const id of new Set([...photosOf(rec), ...added])) await removePhoto(id);
+    saved = true;
     await db.del(rec.id); closeModal(); render();
   };
 }
