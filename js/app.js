@@ -35,6 +35,7 @@ function openModal({ title, body, foot = '', wide = false }) {
     ${foot ? `<div class="modal-foot">${foot}</div>` : ''}`;
   $('[data-close]', modal).onclick = closeModal;
   if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
   return modal;
 }
 function closeModal() { if (modal.open) modal.close(); }
@@ -92,6 +93,7 @@ const state = {
   brands: { q: '', tag: 'All' },
   wishlist: { status: 'all' },
   mood: { tag: 'All' },
+  dollView: '2d',
 };
 let renderToken = 0;
 
@@ -787,7 +789,15 @@ async function formulaModal(rec) {
     wide: true,
     body: `
       <div class="builder">
-        <div class="builder-doll" id="doll">${dollSVG(outfit, face)}</div>
+        <div class="builder-doll">
+          <div class="view-toggle" role="group" aria-label="Doll view">
+            <button type="button" class="chip ${state.dollView !== '3d' ? 'on' : ''}" data-view="2d">2D</button>
+            <button type="button" class="chip ${state.dollView === '3d' ? 'on' : ''}" data-view="3d">3D</button>
+          </div>
+          <div id="doll" ${state.dollView === '3d' ? 'hidden' : ''}>${dollSVG(outfit, face)}</div>
+          <div id="doll3d" class="doll3d" ${state.dollView === '3d' ? '' : 'hidden'}></div>
+          <p class="hint" id="doll3d-hint" style="text-align:center;margin:4px 0 0" ${state.dollView === '3d' ? '' : 'hidden'}>Drag to turn her around</p>
+        </div>
         <div>
           <div class="field-row">
             <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" value="${esc(rec.name)}" placeholder="e.g. Rainy office day"></div>
@@ -808,7 +818,29 @@ async function formulaModal(rec) {
       </div>`,
     foot: `${isNew ? '<span></span>' : '<div class="btn-row"><button class="btn danger" id="f-del">Delete</button><button class="btn ghost" id="f-dup">Duplicate</button></div>'}<button class="btn" id="f-save">Save formula</button>`,
   });
-  const redraw = () => { $('#doll').innerHTML = dollSVG(outfit, face); };
+  let view3d = null;
+  const redraw = () => {
+    $('#doll').innerHTML = dollSVG(outfit, face);
+    if (view3d) view3d.update(outfit, face);
+  };
+  const show3d = async on => {
+    state.dollView = on ? '3d' : '2d';
+    $$('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === state.dollView));
+    $('#doll').hidden = on; $('#doll3d').hidden = !on; $('#doll3d-hint').hidden = !on;
+    if (on && !view3d) {
+      $('#doll3d').innerHTML = '<p class="hint" style="padding:40px 0;text-align:center">Loading 3D…</p>';
+      try {
+        const { mount3D } = await import('./doll3d.js');
+        if (!modal.open || $('#doll3d').hidden) return;
+        view3d = mount3D($('#doll3d'), outfit, face);
+      } catch (e) {
+        $('#doll3d').innerHTML = '<p class="hint" style="padding:30px 10px;text-align:center">3D could not load. Check your connection and try again.</p>';
+      }
+    }
+  };
+  $$('[data-view]').forEach(b => b.onclick = () => show3d(b.dataset.view === '3d'));
+  modal.addEventListener('close', () => { if (view3d) { view3d.dispose(); view3d = null; } }, { once: true });
+  if (state.dollView === '3d') show3d(true);
   $$('[data-slot-type]').forEach(sel => sel.onchange = () => { outfit[sel.dataset.slotType].type = sel.value; redraw(); });
   $$('[data-slot-colors]').forEach(row => row.onclick = e => {
     const b = e.target.closest('button[data-hex]');

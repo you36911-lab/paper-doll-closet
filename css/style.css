@@ -248,6 +248,9 @@ details.adjust summary { cursor: pointer; font-size: 13px; color: var(--ink-soft
 .builder { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; }
 .builder-doll { position: sticky; top: 70px; align-self: start; background: #F6F1E8; border-radius: 16px; padding: 10px; }
 .builder-doll svg { width: 100%; height: auto; max-height: 62vh; }
+.view-toggle { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
+.doll3d { width: 100%; height: min(62vh, 480px); border-radius: 12px; overflow: hidden; cursor: grab; }
+.doll3d:active { cursor: grabbing; }
 .slot { border-bottom: 1px solid var(--line); padding: 11px 0; }
 .slot-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
 .slot-head select { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--paper); max-width: 60%; }
@@ -261,8 +264,11 @@ details.adjust summary { cursor: pointer; font-size: 13px; color: var(--ink-soft
 @media (max-width: 820px) {
   .drape-layout { grid-template-columns: minmax(0, 1fr); }
   .builder { grid-template-columns: minmax(0, 1fr); }
-  .builder-doll { position: static; display: flex; justify-content: center; }
+  .builder-doll { position: static; }
+  .builder-doll #doll { display: flex; justify-content: center; }
+  .builder-doll #doll[hidden] { display: none; }
   .builder-doll svg { height: 340px; width: 180px; max-height: none; }
+  .doll3d { height: 360px; }
 }
 @media (max-width: 560px) {
   h1 { font-size: 26px; }
