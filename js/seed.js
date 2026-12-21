@@ -57,6 +57,7 @@ const LINGERIE_BRANDS = [
   ['Hunkemöller', 'https://www.hunkemoller.de', '€€', ['Lingerie'], 'Lots of lace bralette sets – pick the simple ones'],
   ["Women'secret", 'https://womensecret.com/de/de', '€', ['Lingerie'], 'Cute cotton sets, small prints and pastels'],
 ];
+const GANNI = ['Ganni', 'https://www.ganni.com/de/', '€€€', ['Knitwear', 'Outerwear'], 'Danish brand – cute collars, cardigans and pretty details. Pick the calmer pieces, some prints are loud'];
 const ADD_LINGERIE_TAG = ['& other stories', 'uniqlo', 'h&m'];
 const brandRec = ([name, url, tier, tags, goodFor]) => ({ kind: 'brand', name, url, tier, tags, goodFor, products: [], mySize: '', fitNote: '' });
 
@@ -86,6 +87,10 @@ export const MIGRATIONS = [
       if ((w.seasons && w.seasons.length) || !starter || !guess[w.type]) continue;
       w.seasons = guess[w.type]; await db.put(w);
     }
+  } },
+  { id: 'add-ganni-dec26', run: async (db) => {
+    const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
+    if (!have.has('ganni')) await db.put(brandRec(GANNI));
   } },
   { id: 'add-lingerie-dec26', run: async (db) => {
     const brands = await db.all('brand');
@@ -187,6 +192,7 @@ export function seedRecords() {
   MORE_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
   BUDGET_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
   LINGERIE_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
+  out.push(rec('brand', brandRec(GANNI)));
   out.filter(r => r.kind === 'brand' && ADD_LINGERIE_TAG.includes(r.name.toLowerCase())).forEach(r => { r.tags = [...r.tags, 'Lingerie']; });
 
   // Wishlist
