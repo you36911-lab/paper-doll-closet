@@ -29,6 +29,17 @@ let n = 0;
 const stamp = () => t0 + (n++) * 1000;
 const rec = (kind, data) => ({ id: `seed-${kind}-${n}`, kind, created: stamp(), ...data });
 
+// Things added after the first version, so people who already have data get them too.
+export const MIGRATIONS = [
+  { id: 'add-coach', run: async (db) => {
+    const brands = await db.all('brand');
+    if (brands.some(b => b.name.toLowerCase() === 'coach')) return;
+    await db.put({ kind: 'brand', name: 'Coach', url: 'https://www.coach.com', tier: '€€€', tags: ['Bags'],
+      goodFor: 'Classic leather bags – Tabby and Brooklyn lines are medium-sized and easy to match. Check Vinted for pre-loved ones',
+      products: [], mySize: '', fitNote: '' });
+  } },
+];
+
 export function seedRecords() {
   n = 0;
   const out = [];
@@ -108,6 +119,7 @@ export function seedRecords() {
     { name: 'Knit Fabric Collar Button Up Cardigan (Ivory)', url: 'https://www.shopcider.com/goods/knit-fabric-collar-button-up-cardigan-113858302', price: '$37.80', note: '' },
     { name: 'Wool-blend Collar Solid Button Cardigan', url: 'https://www.shopcider.com/goods/wool-blend-collar-solid-button-cardigan-113905979', price: '$20.80', note: '' },
   ]);
+  brand('Coach', 'https://www.coach.com', '€€€', ['Bags'], 'Classic leather bags – Tabby and Brooklyn lines are medium-sized and easy to match. Check Vinted for pre-loved ones');
   brand('Polène', 'https://euro.polene-paris.com', '€€€', ['Bags'], 'Numéro Neuf Mini – the forever bag', [
     { name: 'Numéro Neuf Mini', url: 'https://euro.polene-paris.com/products/numero-neuf-mini-textured-sea-foam', price: '$540', note: '16 × 27.5 × 15 cm' },
   ]);

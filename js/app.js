@@ -3,7 +3,7 @@ import {
   dollSVG, faceSVG, makeupShape, itemSVG, SLOTS, DEFAULT_OUTFIT, NEUTRALS, ITEM_TYPES, ITEM_CATEGORIES, categoryOf,
   optionLabel, LOGO,
 } from './art.js';
-import { DRAPE_SETS, seedRecords } from './seed.js';
+import { DRAPE_SETS, seedRecords, MIGRATIONS } from './seed.js';
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -962,7 +962,19 @@ async function settingsModal() {
 // =====================================================================
 async function seed() {
   await db.putMany(seedRecords());
-  await db.put({ id: 'meta', kind: 'meta', seeded: true });
+  await db.put({ id: 'meta', kind: 'meta', seeded: true, migrations: MIGRATIONS.map(m => m.id) });
+}
+
+async function migrate() {
+  const meta = await db.get('meta');
+  const done = new Set(meta.migrations || []);
+  for (const m of MIGRATIONS) {
+    if (done.has(m.id)) continue;
+    await m.run(db);
+    done.add(m.id);
+  }
+  meta.migrations = [...done];
+  await db.put(meta);
 }
 
 async function boot() {
@@ -972,6 +984,7 @@ async function boot() {
   $('#settings').onclick = settingsModal;
   try {
     if (!(await db.get('meta'))) await seed();
+    await migrate();
   } catch (e) {
     main.innerHTML = `<div class="empty"><p>This browser is blocking local storage (private mode?). Paper Doll Closet needs it to save your closet.</p></div>`;
     return;
