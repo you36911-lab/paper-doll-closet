@@ -91,7 +91,7 @@ const state = {
   colors: { set: 'My palette', slot: 'A', A: { name: 'Powder blue', hex: '#B7CDE8' }, B: { name: 'Black', hex: '#111114' }, selfie: null },
   makeup: { cat: 'all' },
   brands: { q: '', tag: 'All' },
-  wishlist: { status: 'all', cat: 'all' },
+  wishlist: { status: 'all', cat: 'all', sort: 'new' },
   mood: { tag: 'All' },
   dollView: '3d',
 };
@@ -548,6 +548,18 @@ function brandModal(rec) {
 const STATUSES = [['thinking', 'Thinking'], ['want', 'Want'], ['bought', 'Bought']];
 const statusPill = st => `<span class="pill ${st === 'bought' ? 'blue' : st === 'want' ? 'rose' : 'lav'}">${(STATUSES.find(x => x[0] === st) || ['', st])[1]}</span>`;
 
+// "€89", "$37.80", "1.299,00 €", "49,95" -> number (or null)
+function priceValue(p) {
+  const m = String(p || '').match(/\d[\d.,\s]*/);
+  if (!m) return null;
+  let t = m[0].replace(/\s/g, '');
+  const lastComma = t.lastIndexOf(','), lastDot = t.lastIndexOf('.');
+  if (lastComma > lastDot) t = t.replace(/\./g, '').replace(',', '.');      // 1.299,00
+  else t = t.replace(/,/g, '');                                               // 1,299.00
+  const v = parseFloat(t);
+  return Number.isFinite(v) ? v : null;
+}
+
 async function wishImage(w) {
   if (w.photoId) {
     const u = await db.blobUrl(w.photoId);
@@ -568,6 +580,16 @@ async function viewWishlist(token) {
   const items = (await db.all('wish')).reverse();
   if (stale(token)) return;
   const shown = items.filter(w => (s.status === 'all' || w.status === s.status) && (s.cat === 'all' || categoryOf(w.type) === s.cat));
+  if (s.sort !== 'new') {
+    const dir = s.sort === 'low' ? 1 : -1;
+    shown.sort((a, b) => {
+      const pa = priceValue(a.price), pb = priceValue(b.price);
+      if (pa === null && pb === null) return 0;
+      if (pa === null) return 1;   // items without a price go last
+      if (pb === null) return -1;
+      return (pa - pb) * dir;
+    });
+  }
   const count = cat => items.filter(w => cat === 'all' || categoryOf(w.type) === cat).length;
   const imgs = await Promise.all(shown.map(wishImage));
   if (stale(token)) return;
@@ -585,11 +607,17 @@ async function viewWishlist(token) {
         ${STATUSES.map(([k, l]) => `<button class="chip ${s.status === k ? 'on' : ''}" data-status="${k}">${l}</button>`).join('')}
       </div>
     </div>
-    <div class="filter-row" style="margin-bottom:16px">
+    <div class="filter-row">
       <span class="filter-label">Category</span>
       <div class="chips" aria-label="Category">
         <button class="chip ${s.cat === 'all' ? 'on' : ''}" data-wcat="all">Everything <span class="hint">${count('all')}</span></button>
         ${ITEM_CATEGORIES.map(([k, l]) => `<button class="chip ${s.cat === k ? 'on' : ''}" data-wcat="${k}">${l} <span class="hint">${count(k)}</span></button>`).join('')}
+      </div>
+    </div>
+    <div class="filter-row" style="margin-bottom:16px">
+      <span class="filter-label">Sort</span>
+      <div class="chips chips-sort" aria-label="Sort">
+        ${[['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].map(([k, l]) => `<button class="chip ${s.sort === k ? 'on' : ''}" data-wsort="${k}">${l}</button>`).join('')}
       </div>
     </div>
     ${shown.length ? `<div class="grid grid-cards">${shown.map((w, i) => `
@@ -603,6 +631,7 @@ async function viewWishlist(token) {
   wireFallbacks();
   $$('[data-status]').forEach(b => b.onclick = () => { s.status = b.dataset.status; render(); });
   $$('[data-wcat]').forEach(b => b.onclick = () => { s.cat = b.dataset.wcat; render(); });
+  $$('[data-wsort]').forEach(b => b.onclick = () => { s.sort = b.dataset.wsort; render(); });
   $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: s.cat === 'all' ? 'cardigan' : ITEM_TYPES.find(t => t[2] === s.cat)[0], color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '' });
   $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
 }

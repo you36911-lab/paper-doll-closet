@@ -116,6 +116,7 @@ button.card { width: 100%; font: inherit; color: inherit; align-content: start; 
   border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft);
 }
 .chip.on { background: var(--blue); border-color: var(--blue); color: var(--ink); }
+.chips-sort .chip.on { background: var(--lav); border-color: var(--lav); color: #45386E; }
 .chips-status .chip.on { background: var(--rose); border-color: var(--rose); color: #6E2E46; }
 .filter-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
 .filter-label { flex: 0 0 64px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 7px; }
