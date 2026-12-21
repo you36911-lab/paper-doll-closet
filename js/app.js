@@ -614,11 +614,13 @@ async function viewWishlist(token) {
         ${ITEM_CATEGORIES.map(([k, l]) => `<button class="chip ${s.cat === k ? 'on' : ''}" data-wcat="${k}">${l} <span class="hint">${count(k)}</span></button>`).join('')}
       </div>
     </div>
-    <div class="filter-row" style="margin-bottom:16px">
-      <span class="filter-label">Sort</span>
-      <div class="chips chips-sort" aria-label="Sort">
-        ${[['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].map(([k, l]) => `<button class="chip ${s.sort === k ? 'on' : ''}" data-wsort="${k}">${l}</button>`).join('')}
-      </div>
+    <div class="list-bar">
+      <span class="hint">${shown.length} item${shown.length === 1 ? '' : 's'}</span>
+      <label class="sort-select">Sort
+        <select id="w-sort" aria-label="Sort wishlist">
+          ${[['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low']].map(([k, l]) => `<option value="${k}" ${s.sort === k ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+      </label>
     </div>
     ${shown.length ? `<div class="grid grid-cards">${shown.map((w, i) => `
       <button class="card wish-card" data-wish="${w.id}">
@@ -631,7 +633,7 @@ async function viewWishlist(token) {
   wireFallbacks();
   $$('[data-status]').forEach(b => b.onclick = () => { s.status = b.dataset.status; render(); });
   $$('[data-wcat]').forEach(b => b.onclick = () => { s.cat = b.dataset.wcat; render(); });
-  $$('[data-wsort]').forEach(b => b.onclick = () => { s.sort = b.dataset.wsort; render(); });
+  $('#w-sort').onchange = e => { s.sort = e.target.value; render(); };
   $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: s.cat === 'all' ? 'cardigan' : ITEM_TYPES.find(t => t[2] === s.cat)[0], color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '' });
   $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
 }
