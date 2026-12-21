@@ -578,13 +578,19 @@ async function viewWishlist(token) {
       <p>Things you're eyeing. Add a photo or an image link so you can see them at a glance.</p></div>
       <button class="btn" id="add-wish">${ICON.plus} Add item</button>
     </div>
-    <div class="chips" style="margin-bottom:8px" aria-label="Category">
-      <button class="chip ${s.cat === 'all' ? 'on' : ''}" data-wcat="all">Everything <span class="hint">${count('all')}</span></button>
-      ${ITEM_CATEGORIES.map(([k, l]) => `<button class="chip ${s.cat === k ? 'on' : ''}" data-wcat="${k}">${l} <span class="hint">${count(k)}</span></button>`).join('')}
+    <div class="filter-row">
+      <span class="filter-label">Status</span>
+      <div class="chips chips-status" aria-label="Status">
+        <button class="chip ${s.status === 'all' ? 'on' : ''}" data-status="all">Any</button>
+        ${STATUSES.map(([k, l]) => `<button class="chip ${s.status === k ? 'on' : ''}" data-status="${k}">${l}</button>`).join('')}
+      </div>
     </div>
-    <div class="chips" style="margin-bottom:16px" aria-label="Status">
-      <button class="chip ${s.status === 'all' ? 'on' : ''}" data-status="all">Any status</button>
-      ${STATUSES.map(([k, l]) => `<button class="chip ${s.status === k ? 'on' : ''}" data-status="${k}">${l}</button>`).join('')}
+    <div class="filter-row" style="margin-bottom:16px">
+      <span class="filter-label">Category</span>
+      <div class="chips" aria-label="Category">
+        <button class="chip ${s.cat === 'all' ? 'on' : ''}" data-wcat="all">Everything <span class="hint">${count('all')}</span></button>
+        ${ITEM_CATEGORIES.map(([k, l]) => `<button class="chip ${s.cat === k ? 'on' : ''}" data-wcat="${k}">${l} <span class="hint">${count(k)}</span></button>`).join('')}
+      </div>
     </div>
     ${shown.length ? `<div class="grid grid-cards">${shown.map((w, i) => `
       <button class="card wish-card" data-wish="${w.id}">
