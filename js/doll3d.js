@@ -91,13 +91,13 @@ function buildDoll(outfit, face) {
   // back of the head + crown with a centre-part hairline
   g.add(mesh(new THREE.SphereGeometry(HEAD_R + 0.035, 40, 32, Math.PI * 0.82, Math.PI * 1.36), hairSide, [0, HEAD_Y + 0.015, -0.01], [0, 0, 0], [1.04, 1.05, 1.0]));
   g.add(mesh(hairCap(HEAD_R + 0.03), hairSide, [0, HEAD_Y, 0], [0, 0, 0], [1.04, 1.04, 1.0]));
-  // long wavy strands all around, tapering to soft points
+  // long wavy hair: wide, flat locks that come out from under the crown and fall in waves
   const strands = [];
-  for (let i = 0; i < 15; i++) strands.push({ a: Math.PI * (1.12 + (i / 14) * 0.76), r: 0.36, len: 0.78 + ((i * 7) % 4) * 0.03, w: 0.058, phase: i * 0.9 });
+  for (let i = 0; i < 13; i++) strands.push({ a: Math.PI * (1.1 + (i / 12) * 0.8), len: 1.05 + ((i * 5) % 3) * 0.03, w: 0.07, phase: i * 0.25 });
   [-1, 1].forEach(side => {
-    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.4, r: 0.37, len: 0.66, w: 0.055, phase: 0.3, front: true, side });
-    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.47, r: 0.37, len: 0.72, w: 0.06, phase: 1.6, side });
-    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.55, r: 0.37, len: 0.76, w: 0.06, phase: 2.4, side });
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.36, len: 0.88, w: 0.06, phase: 0.2, front: true });
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.45, len: 0.96, w: 0.07, phase: 0.5 });
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.55, len: 1.02, w: 0.07, phase: 0.8 });
   });
   strands.forEach(st => g.add(wavyStrand(st, hairSide)));
 
@@ -249,8 +249,8 @@ function hairCap(R) {
   const edge = phi => {
     let d = Math.abs(((phi - front + Math.PI * 3) % (Math.PI * 2)) - Math.PI); // 0 at the front centre
     d = Math.min(d, Math.PI);
-    if (d > 1.5) return 1.75;            // sides/back: well down
-    return 0.86 + 0.6 * Math.pow(d / 1.5, 0.8); // peak at the part, then down to the temples
+    if (d <= 1.5) return 0.86 + 0.6 * Math.pow(d / 1.5, 0.8); // peak at the part, then down to the temples
+    return 1.46 + ((Math.min(d, 1.95) - 1.5) / 0.45) * 0.34;     // smoothly further down at the sides/back
   };
   for (let i = 0; i <= SEG_P; i++) {
     const phi = (i / SEG_P) * Math.PI * 2;
@@ -271,31 +271,42 @@ function hairCap(R) {
   return geo;
 }
 
-// One wavy lock: starts on the head, hangs down with gentle S-waves, tapers to a point.
-function wavyStrand({ a, r, len, w, phase, front = false }, material) {
+// One wavy lock: starts under the crown, falls in big soft S-waves, flat like a hair sheet,
+// and tapers to a point.
+function wavyStrand({ a, len, w, phase, front = false }, material) {
   const pts = [];
-  const N = 14;
-  const top = HEAD_Y + 0.1;
+  const N = 18;
+  const top = HEAD_Y + 0.16;
   for (let i = 0; i <= N; i++) {
     const t = i / N;
-    const y = top - t * (len + 0.35);
-    // hug the head at first, then fall straight past the shoulders
-    const rr = t < 0.25 ? r + 0.06 * Math.sin((t / 0.25) * Math.PI / 2) : r + 0.06 - (front ? 0.04 * (t - 0.25) : 0);
-    const wave = Math.sin(t * Math.PI * 3.2 + phase) * 0.05 * Math.min(1, t * 2.5);
-    const ang = a + wave / rr;
-    pts.push(new THREE.Vector3(-Math.cos(ang) * rr, y, Math.sin(ang) * rr * (front ? 0.95 : 0.88)));
+    const y = top - t * (len + 0.25);
+    // follow the round head for the first bit, then drape down over shoulders/back
+    const base = t < 0.2 ? 0.33 + 0.1 * Math.sin((t / 0.2) * Math.PI / 2) : 0.43 - (front ? 0.05 * (t - 0.2) : 0);
+    const amp = Math.min(1, Math.max(0, (t - 0.12) * 3.5));
+    const sway = Math.sin(t * Math.PI * 4 + phase) * 0.075 * amp;      // side-to-side wave
+    const depth = Math.cos(t * Math.PI * 4 + phase) * 0.03 * amp;      // in-out, gives volume
+    const rr = base + depth;
+    const ang = a + sway / rr;
+    pts.push(new THREE.Vector3(-Math.cos(ang) * rr, y, Math.sin(ang) * rr * (front ? 0.95 : 0.86)));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
-  const TUB = 48, RAD = 10;
+  const TUB = 64, RAD = 12;
   const geo = new THREE.TubeGeometry(curve, TUB, w, RAD, false);
   const p = geo.attributes.position;
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), tg = new THREE.Vector3();
   for (let i = 0; i <= TUB; i++) {
     const t = i / TUB;
     const c = curve.getPointAt(t);
-    const k = t < 0.7 ? 1 : 1 - Math.pow((t - 0.7) / 0.3, 1.6) * 0.92; // taper the last 30%
+    n.set(c.x, 0, c.z).normalize();          // outward from the body
+    tg.set(-n.z, 0, n.x);                     // around the body
+    const k = t < 0.72 ? 1 : 1 - Math.pow((t - 0.72) / 0.28, 1.5) * 0.95;
     for (let j = 0; j <= RAD; j++) {
-      const n = i * (RAD + 1) + j;
-      p.setXYZ(n, c.x + (p.getX(n) - c.x) * k, c.y + (p.getY(n) - c.y) * k, c.z + (p.getZ(n) - c.z) * k * 0.7);
+      const idx = i * (RAD + 1) + j;
+      v.set(p.getX(idx) - c.x, p.getY(idx) - c.y, p.getZ(idx) - c.z);
+      const on = v.dot(n), ot = v.dot(tg);
+      const rest = v.clone().sub(n.clone().multiplyScalar(on)).sub(tg.clone().multiplyScalar(ot));
+      const out = n.clone().multiplyScalar(on * 0.45 * k).add(tg.clone().multiplyScalar(ot * 1.5 * k)).add(rest.multiplyScalar(k));
+      p.setXYZ(idx, c.x + out.x, c.y + out.y, c.z + out.z);
     }
   }
   geo.computeVertexNormals();

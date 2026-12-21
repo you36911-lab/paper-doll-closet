@@ -239,9 +239,9 @@ function headInner({ eye, blush = '#EBA3B4', lip = '#D98A9A' } = {}) {
   h.push(`<ellipse cx="-22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/><ellipse cx="22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/>`);
   h.push(`<path d="M-5,29 Q0,27 5,29 Q0,33 -5,29 Z" fill="${lip}"/>`);
   // no bangs: centre part, forehead showing, hair sweeping down both sides
-  h.push(`<path d="M-47,2 C-49,-42 -26,-53 0,-53 C26,-53 49,-42 47,2 C44,-6 40,-12 35,-14 C30,-24 14,-31 1,-31 L0,-29 L-1,-31 C-14,-31 -30,-24 -35,-14 C-40,-12 -44,-6 -47,2 Z" fill="${HAIR}"/>`);
-  h.push(`<path d="M0,-51 L0,-31" stroke="${SKIN_LINE}" stroke-width="1" opacity=".7"/>`);
-  h.push(`<path d="M-5,-47 C-16,-44 -28,-36 -36,-20 M5,-47 C16,-44 28,-36 36,-20 M-14,-50 C-26,-46 -36,-38 -42,-24 M14,-50 C26,-46 36,-38 42,-24" fill="none" stroke="${HAIR_LINE}" stroke-width="1.2" stroke-linecap="round"/>`);
+  h.push(`<path d="M-47,4 C-49,-42 -26,-53 0,-53 C26,-53 49,-42 47,4 C44,0 41,-4 37,-6 C31,-16 14,-23 1,-22 L0,-20 L-1,-22 C-14,-23 -31,-16 -37,-6 C-41,-4 -44,0 -47,4 Z" fill="${HAIR}"/>`);
+  h.push(`<path d="M0,-51 L0,-22" stroke="${SKIN_LINE}" stroke-width="1" opacity=".7"/>`);
+  h.push(`<path d="M-5,-46 C-16,-42 -28,-32 -38,-12 M5,-46 C16,-42 28,-32 38,-12 M-14,-50 C-26,-46 -37,-36 -43,-18 M14,-50 C26,-46 37,-36 43,-18" fill="none" stroke="${HAIR_LINE}" stroke-width="1.2" stroke-linecap="round"/>`);
   // face-framing locks: long, wavy, ending on the chest
   const lock = `<path d="M-46,-8 C-44,-18 -39,-12 -35,-4 C-32,12 -27,24 -33,40 C-41,56 -27,66 -33,82 C-35,90 -40,94 -45,99 C-48,91 -43,85 -45,77 C-49,63 -59,54 -51,40 C-44,26 -53,10 -46,-8 Z" fill="${HAIR}"/>
     <path d="M-40,2 C-36,16 -33,28 -41,42 C-49,56 -33,68 -40,88" fill="none" stroke="${HAIR_LINE}" stroke-width="1.5" stroke-linecap="round"/>`;
