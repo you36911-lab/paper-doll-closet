@@ -89,15 +89,15 @@ function buildDoll(outfit, face) {
   // hair: back volume, long hair down the back, bangs, front strands
   const hairSide = mat(HAIR, { roughness: 0.5, side: THREE.DoubleSide });
   // back of the head + crown with a centre-part hairline
-  g.add(mesh(new THREE.SphereGeometry(HEAD_R + 0.035, 40, 32, Math.PI * 0.82, Math.PI * 1.36), hairSide, [0, HEAD_Y + 0.015, -0.01], [0, 0, 0], [1.04, 1.05, 1.0]));
+  g.add(mesh(new THREE.SphereGeometry(HEAD_R + 0.03, 40, 32, Math.PI * 0.82, Math.PI * 1.36, 0, Math.PI * 0.58), hairSide, [0, HEAD_Y + 0.015, -0.01], [0, 0, 0], [1.04, 1.05, 1.0]));
   g.add(mesh(hairCap(HEAD_R + 0.03), hairSide, [0, HEAD_Y, 0], [0, 0, 0], [1.04, 1.04, 1.0]));
   // long wavy hair: wide, flat locks that come out from under the crown and fall in waves
   const strands = [];
-  for (let i = 0; i < 13; i++) strands.push({ a: Math.PI * (1.1 + (i / 12) * 0.8), len: 1.05 + ((i * 5) % 3) * 0.03, w: 0.07, phase: i * 0.25 });
+  for (let i = 0; i < 13; i++) strands.push({ a: Math.PI * (1.08 + (i / 12) * 0.84), len: 0.86 + ((i * 5) % 3) * 0.03, w: 0.07, phase: i * 0.25 });
   [-1, 1].forEach(side => {
-    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.36, len: 0.88, w: 0.06, phase: 0.2, front: true });
-    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.45, len: 0.96, w: 0.07, phase: 0.5 });
-    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.55, len: 1.02, w: 0.07, phase: 0.8 });
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.36, len: 0.7, w: 0.06, phase: 0.2, front: true });
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.45, len: 0.78, w: 0.07, phase: 0.5 });
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.55, len: 0.84, w: 0.07, phase: 0.8 });
   });
   strands.forEach(st => g.add(wavyStrand(st, hairSide)));
 
@@ -275,19 +275,29 @@ function hairCap(R) {
 // and tapers to a point.
 function wavyStrand({ a, len, w, phase, front = false }, material) {
   const pts = [];
+  const R0 = HEAD_R + 0.045;
+  // 1) root: lies on the head, from near the crown down to ear level
+  const th0 = front ? 0.95 : 0.3, th1 = Math.PI / 2 - 0.08;
+  const ROOT = 8;
+  for (let i = 0; i <= ROOT; i++) {
+    const th = th0 + (th1 - th0) * (i / ROOT);
+    pts.push(new THREE.Vector3(-Math.cos(a) * Math.sin(th) * R0 * 1.04, HEAD_Y + Math.cos(th) * R0 * 1.04, Math.sin(a) * Math.sin(th) * R0 * 0.98));
+  }
+  // 2) the rest falls down, waves growing gently from the ears to the ends
   const N = 18;
-  const top = HEAD_Y + 0.16;
-  for (let i = 0; i <= N; i++) {
+  const y0 = pts[pts.length - 1].y, r0 = Math.hypot(pts[pts.length - 1].x, pts[pts.length - 1].z);
+  for (let i = 1; i <= N; i++) {
     const t = i / N;
-    const y = top - t * (len + 0.25);
-    // follow the round head for the first bit, then drape down over shoulders/back
-    const base = t < 0.2 ? 0.33 + 0.1 * Math.sin((t / 0.2) * Math.PI / 2) : 0.43 - (front ? 0.05 * (t - 0.2) : 0);
-    const amp = Math.min(1, Math.max(0, (t - 0.12) * 3.5));
-    const sway = Math.sin(t * Math.PI * 4 + phase) * 0.075 * amp;      // side-to-side wave
-    const depth = Math.cos(t * Math.PI * 4 + phase) * 0.03 * amp;      // in-out, gives volume
+    const y = y0 - t * len;
+    const s = Math.min(1, Math.max(0, (t - 0.05) / 0.5));
+    const amp = s * s * (3 - 2 * s); // smooth ramp
+    const bt = Math.min(1, t / 0.45), bs = bt * bt * (3 - 2 * bt);
+    const base = r0 + (0.44 - r0) * bs - (front ? 0.05 * t : 0);
+    const sway = Math.sin(t * Math.PI * 3.4 + phase) * 0.08 * amp;
+    const depth = Math.cos(t * Math.PI * 3.4 + phase) * 0.03 * amp;
     const rr = base + depth;
     const ang = a + sway / rr;
-    pts.push(new THREE.Vector3(-Math.cos(ang) * rr, y, Math.sin(ang) * rr * (front ? 0.95 : 0.86)));
+    pts.push(new THREE.Vector3(-Math.cos(ang) * rr, y, Math.sin(ang) * rr * (front ? 0.95 : 0.88)));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
   const TUB = 64, RAD = 12;
@@ -355,13 +365,13 @@ function faceShell(face) {
       const col = new THREE.Color(eye);
       const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
       // upper lid: starts at the lash line, fades out toward the brow
-      const up = ctx.createLinearGradient(0, ey + w * 0.4, 0, ey - w * 1.2);
-      up.addColorStop(0, `rgba(${rgb},0.95)`); up.addColorStop(0.5, `rgba(${rgb},0.55)`); up.addColorStop(1, `rgba(${rgb},0)`);
+      const up = ctx.createLinearGradient(0, ey + w * 0.4, 0, ey - w * 1.45);
+      up.addColorStop(0, `rgba(${rgb},0.85)`); up.addColorStop(0.22, `rgba(${rgb},0.55)`); up.addColorStop(0.5, `rgba(${rgb},0.2)`); up.addColorStop(1, `rgba(${rgb},0)`);
       ctx.fillStyle = up;
       ctx.beginPath();
       ctx.moveTo(ex - w * 1.15, ey - w * 0.05);
       ctx.quadraticCurveTo(ex, ey + w * 0.95, ex + w * 1.15, ey - w * 0.05);
-      ctx.bezierCurveTo(ex + w * 1.05, ey - w * 1.1, ex - w * 1.05, ey - w * 1.1, ex - w * 1.15, ey - w * 0.05);
+      ctx.bezierCurveTo(ex + w * 1.1, ey - w * 1.45, ex - w * 1.1, ey - w * 1.45, ex - w * 1.15, ey - w * 0.05);
       ctx.fill();
       // lower lash line: thin band that fades downward
       const lo = ctx.createLinearGradient(0, ey + w * 0.35, 0, ey + w * 0.95);

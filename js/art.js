@@ -229,9 +229,9 @@ function headInner({ eye, blush = '#EBA3B4', lip = '#D98A9A' } = {}) {
   h.push(`<ellipse cx="0" cy="4" rx="35" ry="34" fill="${SKIN}" stroke="${SKIN_LINE}" stroke-width="1"/>`);
   if (eye) {
     const gid = 'dl' + (++gradCount);
-    h.push(`<defs><linearGradient id="${gid}u" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${eye}" stop-opacity=".95"/><stop offset=".55" stop-color="${eye}" stop-opacity=".5"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient>
+    h.push(`<defs><linearGradient id="${gid}u" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${eye}" stop-opacity=".85"/><stop offset=".25" stop-color="${eye}" stop-opacity=".55"/><stop offset=".55" stop-color="${eye}" stop-opacity=".2"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient>
       <linearGradient id="${gid}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${eye}" stop-opacity=".8"/><stop offset="1" stop-color="${eye}" stop-opacity="0"/></linearGradient></defs>
-      <path d="M-23,12 Q-14,19 -5,11.5 Q-9,2.5 -14,2.5 Q-20,3 -23,12 Z M5,11.5 Q14,19 23,12 Q20,3 14,2.5 Q9,2.5 5,11.5 Z" fill="url(#${gid}u)"/>
+      <path d="M-24,12.5 Q-14,19 -4.5,11.5 Q-8,0 -14,0 Q-21,0.5 -24,12.5 Z M4.5,11.5 Q14,19 24,12.5 Q21,0.5 14,0 Q8,0 4.5,11.5 Z" fill="url(#${gid}u)"/>
       <path d="M-20,14 Q-14,17.5 -8,13.5 Q-13,21 -20,14 Z M8,13.5 Q14,17.5 20,14 Q13,21 8,13.5 Z" fill="url(#${gid}l)"/>`);
   }
   h.push(`<path d="M-21,12 q7,5.5 14,0 M7,12 q7,5.5 14,0" fill="none" stroke="${HAIR}" stroke-width="1.8" stroke-linecap="round"/>`);
