@@ -39,7 +39,8 @@ function openModal({ title, body, foot = '', wide = false }) {
   return modal;
 }
 function closeModal() { if (modal.open) modal.close(); }
-modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+// pop-ups only close with the × (or Save/Delete): clicking outside or pressing Esc does nothing, so nothing typed gets lost
+modal.addEventListener('cancel', e => e.preventDefault());
 
 function pickFile({ multiple = false, accept = 'image/*' } = {}) {
   return new Promise(resolve => {
