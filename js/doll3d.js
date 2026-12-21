@@ -87,22 +87,19 @@ function buildDoll(outfit, face) {
   g.add(faceShell(face));
 
   // hair: back volume, long hair down the back, bangs, front strands
-  const hairSide = mat(HAIR, { roughness: 0.55, side: THREE.DoubleSide });
-  // back + sides of the head
+  const hairSide = mat(HAIR, { roughness: 0.5, side: THREE.DoubleSide });
+  // back of the head + crown with a centre-part hairline
   g.add(mesh(new THREE.SphereGeometry(HEAD_R + 0.035, 40, 32, Math.PI * 0.82, Math.PI * 1.36), hairSide, [0, HEAD_Y + 0.015, -0.01], [0, 0, 0], [1.04, 1.05, 1.0]));
-  // crown + bangs, tipped forward so they stop above the eyes
-  g.add(mesh(new THREE.SphereGeometry(HEAD_R + 0.03, 40, 24, 0, Math.PI * 2, 0, 0.98), hairSide, [0, HEAD_Y + 0.0, 0.0], [0.26, 0, 0], [1.04, 1.04, 1.0]));
-  // long hair: a fan of soft locks behind the shoulders, so the ends look wavy
-  const LOCKS = 11;
-  for (let i = 0; i < LOCKS; i++) {
-    const a = Math.PI * (0.55 + (i / (LOCKS - 1)) * 0.9); // from right side, around the back, to left side
-    const len = 0.46 + ((i * 37) % 5) * 0.025;
-    const lock = mesh(new THREE.CapsuleGeometry(0.082, len, 6, 14), hair,
-      [Math.sin(a) * 0.3, 1.98 - len / 2 + 0.12, Math.cos(a) * 0.26 - 0.02], [Math.cos(a) * -0.08, 0, Math.sin(a) * -0.06], [1, 1, 0.7]);
-    lock.rotation.y = a;
-    g.add(lock);
-  }
-  [-1, 1].forEach(s => g.add(mesh(new THREE.CapsuleGeometry(0.06, 0.42, 6, 12), hair, [s * 0.3, 1.9, 0.08], [0.05, 0, s * 0.08], [1, 1, 0.6])));
+  g.add(mesh(hairCap(HEAD_R + 0.03), hairSide, [0, HEAD_Y, 0], [0, 0, 0], [1.04, 1.04, 1.0]));
+  // long wavy strands all around, tapering to soft points
+  const strands = [];
+  for (let i = 0; i < 15; i++) strands.push({ a: Math.PI * (1.12 + (i / 14) * 0.76), r: 0.36, len: 0.78 + ((i * 7) % 4) * 0.03, w: 0.058, phase: i * 0.9 });
+  [-1, 1].forEach(side => {
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.4, r: 0.37, len: 0.66, w: 0.055, phase: 0.3, front: true, side });
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.47, r: 0.37, len: 0.72, w: 0.06, phase: 1.6, side });
+    strands.push({ a: Math.PI / 2 + side * Math.PI * 0.55, r: 0.37, len: 0.76, w: 0.06, phase: 2.4, side });
+  });
+  strands.forEach(st => g.add(wavyStrand(st, hairSide)));
 
   // ---- arms + hands (hidden under a cape)
   if (!hasCape) {
@@ -241,6 +238,71 @@ function buildDoll(outfit, face) {
   return g;
 }
 
+
+// ---- hair helpers -------------------------------------------------------------
+// A cap over the crown whose lower edge is a hairline: highest at the centre part,
+// sweeping down toward the temples, and covering the back fully.
+function hairCap(R) {
+  const SEG_P = 96, SEG_T = 18;
+  const pos = [], idx = [];
+  const front = Math.PI / 2;
+  const edge = phi => {
+    let d = Math.abs(((phi - front + Math.PI * 3) % (Math.PI * 2)) - Math.PI); // 0 at the front centre
+    d = Math.min(d, Math.PI);
+    if (d > 1.5) return 1.75;            // sides/back: well down
+    return 0.86 + 0.6 * Math.pow(d / 1.5, 0.8); // peak at the part, then down to the temples
+  };
+  for (let i = 0; i <= SEG_P; i++) {
+    const phi = (i / SEG_P) * Math.PI * 2;
+    const tMax = edge(phi);
+    for (let j = 0; j <= SEG_T; j++) {
+      const th = (j / SEG_T) * tMax;
+      pos.push(-R * Math.cos(phi) * Math.sin(th), R * Math.cos(th), R * Math.sin(phi) * Math.sin(th));
+    }
+  }
+  for (let i = 0; i < SEG_P; i++) for (let j = 0; j < SEG_T; j++) {
+    const a = i * (SEG_T + 1) + j, b = (i + 1) * (SEG_T + 1) + j;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// One wavy lock: starts on the head, hangs down with gentle S-waves, tapers to a point.
+function wavyStrand({ a, r, len, w, phase, front = false }, material) {
+  const pts = [];
+  const N = 14;
+  const top = HEAD_Y + 0.1;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const y = top - t * (len + 0.35);
+    // hug the head at first, then fall straight past the shoulders
+    const rr = t < 0.25 ? r + 0.06 * Math.sin((t / 0.25) * Math.PI / 2) : r + 0.06 - (front ? 0.04 * (t - 0.25) : 0);
+    const wave = Math.sin(t * Math.PI * 3.2 + phase) * 0.05 * Math.min(1, t * 2.5);
+    const ang = a + wave / rr;
+    pts.push(new THREE.Vector3(-Math.cos(ang) * rr, y, Math.sin(ang) * rr * (front ? 0.95 : 0.88)));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const TUB = 48, RAD = 10;
+  const geo = new THREE.TubeGeometry(curve, TUB, w, RAD, false);
+  const p = geo.attributes.position;
+  for (let i = 0; i <= TUB; i++) {
+    const t = i / TUB;
+    const c = curve.getPointAt(t);
+    const k = t < 0.7 ? 1 : 1 - Math.pow((t - 0.7) / 0.3, 1.6) * 0.92; // taper the last 30%
+    for (let j = 0; j <= RAD; j++) {
+      const n = i * (RAD + 1) + j;
+      p.setXYZ(n, c.x + (p.getX(n) - c.x) * k, c.y + (p.getY(n) - c.y) * k, c.z + (p.getZ(n) - c.z) * k * 0.7);
+    }
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, material);
+  m.castShadow = true;
+  return m;
+}
 
 // ---- painted face ---------------------------------------------------------
 const FACE = { phiStart: Math.PI / 2 - 0.95, phiLength: 1.9, thetaStart: 0.95, thetaLength: 1.25 };

@@ -238,12 +238,24 @@ function headInner({ eye, blush = '#EBA3B4', lip = '#D98A9A' } = {}) {
   h.push(`<path d="M-21,12 l-3,-3 M21,12 l3,-3" stroke="${HAIR}" stroke-width="1.4" stroke-linecap="round"/>`);
   h.push(`<ellipse cx="-22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/><ellipse cx="22" cy="23" rx="7.5" ry="4.5" fill="${blush}" opacity=".55"/>`);
   h.push(`<path d="M-5,29 Q0,27 5,29 Q0,33 -5,29 Z" fill="${lip}"/>`);
-  h.push(`<path d="M-38,0 C-42,-40 -20,-49 0,-49 C20,-49 42,-40 38,0 C28,-13 14,-17 0,-17 C-14,-17 -28,-13 -38,0 Z" fill="${HAIR}"/>`);
-  // face-framing locks: long, softly wavy, tapering to a point on the chest
-  h.push(`<path d="M-46,-8 C-44,-18 -39,-12 -35,-4 C-35,16 -33,30 -36,46 C-39,60 -34,70 -37,82 C-38,88 -41,92 -45,96 C-46,90 -48,84 -47,76 C-46,66 -52,56 -49,44 C-47,30 -48,12 -46,-8 Z M46,-8 C44,-18 39,-12 35,-4 C35,16 33,30 36,46 C39,60 34,70 37,82 C38,88 41,92 45,96 C46,90 48,84 47,76 C46,66 52,56 49,44 C47,30 48,12 46,-8 Z" fill="${HAIR}"/>`);
+  // no bangs: centre part, forehead showing, hair sweeping down both sides
+  h.push(`<path d="M-47,2 C-49,-42 -26,-53 0,-53 C26,-53 49,-42 47,2 C44,-6 40,-12 35,-14 C30,-24 14,-31 1,-31 L0,-29 L-1,-31 C-14,-31 -30,-24 -35,-14 C-40,-12 -44,-6 -47,2 Z" fill="${HAIR}"/>`);
+  h.push(`<path d="M0,-51 L0,-31" stroke="${SKIN_LINE}" stroke-width="1" opacity=".7"/>`);
+  h.push(`<path d="M-5,-47 C-16,-44 -28,-36 -36,-20 M5,-47 C16,-44 28,-36 36,-20 M-14,-50 C-26,-46 -36,-38 -42,-24 M14,-50 C26,-46 36,-38 42,-24" fill="none" stroke="${HAIR_LINE}" stroke-width="1.2" stroke-linecap="round"/>`);
+  // face-framing locks: long, wavy, ending on the chest
+  const lock = `<path d="M-46,-8 C-44,-18 -39,-12 -35,-4 C-32,12 -27,24 -33,40 C-41,56 -27,66 -33,82 C-35,90 -40,94 -45,99 C-48,91 -43,85 -45,77 C-49,63 -59,54 -51,40 C-44,26 -53,10 -46,-8 Z" fill="${HAIR}"/>
+    <path d="M-40,2 C-36,16 -33,28 -41,42 C-49,56 -33,68 -40,88" fill="none" stroke="${HAIR_LINE}" stroke-width="1.5" stroke-linecap="round"/>`;
+  h.push(lock + `<g transform="scale(-1 1)">${lock}</g>`);
   return h.join('');
 }
-const backHair = (len = 118) => `<path d="M-45,-4 C-47,-42 -26,-52 0,-52 C26,-52 47,-42 45,-4 C47,16 44,32 49,${Math.min(50, len - 10)} ${len > 70 ? `C54,66 46,84 52,100 C56,110 52,${len - 4} 48,${len}` : `L48,${len}`} Q40,${len - 6} 32,${len + 2} Q22,${len - 6} 12,${len + 2} L-12,${len + 2} Q-22,${len - 6} -32,${len + 2} Q-40,${len - 6} -48,${len} ${len > 70 ? `C-52,${len - 4} -56,110 -52,100 C-46,84 -54,66 -49,50` : `L-49,${Math.min(50, len - 10)}`} C-44,32 -47,16 -45,-4 Z" fill="${HAIR}"/>`;
+const HAIR_LINE = '#58493F';
+const backHair = (len = 118) => {
+  const curtain = `<path d="M-45,-6 C-56,10 -40,26 -52,44 C-64,62 -42,78 -54,96 C-62,108 -52,${len - 2} -48,${len + 4} Q-42,${len - 2} -36,${len + 3} L-34,-6 Z" fill="${HAIR}"/>
+    <path d="M-44,10 C-52,26 -38,40 -48,58 C-58,74 -40,88 -50,${len - 6}" fill="none" stroke="${HAIR_LINE}" stroke-width="1.5" stroke-linecap="round"/>`;
+  return `<path d="M-45,-4 C-47,-42 -26,-52 0,-52 C26,-52 47,-42 45,-4 L45,30 L-45,30 Z" fill="${HAIR}"/>
+    <path d="M-38,0 L38,0 L38,${len - 6} Q28,${len + 3} 19,${len - 4} Q10,${len + 3} 0,${len - 4} Q-10,${len + 3} -19,${len - 4} Q-28,${len + 3} -38,${len - 6} Z" fill="${HAIR}"/>
+    ${curtain}<g transform="scale(-1 1)">${curtain}</g>`;
+};
 
 export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   const o = { ...DEFAULT_OUTFIT, ...outfit };
