@@ -77,6 +77,16 @@ export const MIGRATIONS = [
     const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
     for (const b of BUDGET_BRANDS) if (!have.has(b[0].toLowerCase())) await db.put(brandRec(b));
   } },
+  { id: 'wish-seasons-dec26', run: async (db) => {
+    // tag the starter wishlist items with seasons (only ones you haven't tagged yourself)
+    const guess = { cardigan: ['spring', 'autumn', 'winter'], cape: ['autumn', 'winter'], bag: ['spring', 'summer', 'autumn', 'winter'] };
+    for (const w of await db.all('wish')) {
+      const starter = ['Collared Knit Cardigan (Peach)', 'Knit Collar Button Up Cardigan (Ivory)', 'ZW Wool Blend Button Cape (Dark navy)',
+        'Aubrielle Top Handle Bag (Ivory)', 'Numéro Neuf Mini', 'Black cape jacket'].includes(w.name);
+      if ((w.seasons && w.seasons.length) || !starter || !guess[w.type]) continue;
+      w.seasons = guess[w.type]; await db.put(w);
+    }
+  } },
   { id: 'add-lingerie-dec26', run: async (db) => {
     const brands = await db.all('brand');
     const have = new Set(brands.map(b => b.name.toLowerCase()));

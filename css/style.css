@@ -131,7 +131,7 @@ button.card { width: 100%; font: inherit; color: inherit; align-content: start; 
 
 /* Forms */
 .field { display: grid; gap: 5px; margin-bottom: 13px; }
-.field label { font-size: 13px; color: var(--ink-soft); }
+.field label, .field .label { font-size: 13px; color: var(--ink-soft); }
 .field input[type=text], .field input[type=url], .field input[type=search], .field select, .field textarea {
   width: 100%; padding: 9px 12px; border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong); background: var(--paper);

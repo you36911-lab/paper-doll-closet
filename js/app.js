@@ -91,7 +91,7 @@ const state = {
   colors: { set: 'My palette', slot: 'A', A: { name: 'Powder blue', hex: '#B7CDE8' }, B: { name: 'Black', hex: '#111114' }, selfie: null },
   makeup: { cat: 'all' },
   brands: { q: '', tag: 'All' },
-  wishlist: { status: 'all', cat: 'all', sort: 'new', q: '', types: [], colors: [], brands: [], min: '', max: '', open: false },
+  wishlist: { status: 'all', cat: 'all', sort: 'new', q: '', types: [], colors: [], brands: [], seasons: [], min: '', max: '', open: false },
   mood: { tag: 'All' },
   dollView: '3d',
 };
@@ -588,6 +588,8 @@ function colorFamily(hex) {
   if (h < 255) return 'blue';
   return 'purple';
 }
+const SEASONS = [['spring', 'Spring'], ['summer', 'Summer'], ['autumn', 'Autumn'], ['winter', 'Winter']];
+const seasonsOf = w => (w.seasons && w.seasons.length) ? w.seasons : [];
 const toggleIn = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 
 async function wishImage(w) {
@@ -619,6 +621,7 @@ async function viewWishlist(token) {
     (skip === 'types' || !s.types.length || s.types.includes(w.type)) &&
     (skip === 'colors' || !s.colors.length || s.colors.includes(colorFamily(w.color))) &&
     (skip === 'brands' || !s.brands.length || s.brands.includes(brandKey(w))) &&
+    (skip === 'seasons' || !s.seasons.length || s.seasons.some(x => seasonsOf(w).includes(x))) &&
     (lo === null || (priceValue(w.price) ?? -1) >= lo) &&
     (hi === null || (priceValue(w.price) ?? Infinity) <= hi) &&
     (!q || [w.name, w.brand, w.note].join(' ').toLowerCase().includes(q));
@@ -645,13 +648,14 @@ async function viewWishlist(token) {
     key === 'cat' ? (val === 'all' || categoryOf(w.type) === val) :
     key === 'types' ? w.type === val :
     key === 'colors' ? colorFamily(w.color) === val :
-    key === 'brands' ? brandKey(w) === val : true)).length;
+    key === 'brands' ? brandKey(w) === val :
+    key === 'seasons' ? seasonsOf(w).includes(val) : true)).length;
 
   // options offered in the panel: types of the chosen category, colours and brands you actually have
   const typeOpts = ITEM_TYPES.filter(t => (s.cat === 'all' || t[2] === s.cat) && (items.some(w => w.type === t[0]) || s.types.includes(t[0])));
   const colorOpts = COLOR_FAMILIES.filter(f => items.some(w => colorFamily(w.color) === f[0]) || s.colors.includes(f[0]));
   const brandOpts = [...new Set(items.map(brandKey).filter(Boolean).concat(s.brands))].sort(byName);
-  const active = s.types.length + s.colors.length + s.brands.length + (lo !== null) + (hi !== null);
+  const active = s.types.length + s.colors.length + s.brands.length + s.seasons.length + (lo !== null) + (hi !== null);
   const imgs = await Promise.all(shown.map(wishImage));
   if (stale(token)) return;
 
@@ -687,6 +691,7 @@ async function viewWishlist(token) {
     </div>
     ${s.open ? `<div class="filter-panel" id="w-panel">
       ${chipRow('Type', 'types', typeOpts.map(t => [t[0], t[1]]))}
+      ${chipRow('Season', 'seasons', SEASONS)}
       ${chipRow('Colour', 'colors', colorOpts.map(f => [f[0], f[1], f[2]]))}
       ${chipRow('Brand', 'brands', brandOpts.map(b => [b, b]))}
       <div class="filter-row">
@@ -725,7 +730,7 @@ async function viewWishlist(token) {
   });
   $$('[data-f]').forEach(b => b.onclick = () => { s[b.dataset.f] = toggleIn(s[b.dataset.f], b.dataset.v); render(); });
   $('#w-more').onclick = () => { s.open = !s.open; render(); };
-  if ($('#w-clear-f')) $('#w-clear-f').onclick = () => { Object.assign(s, { types: [], colors: [], brands: [], min: '', max: '' }); render(); };
+  if ($('#w-clear-f')) $('#w-clear-f').onclick = () => { Object.assign(s, { types: [], colors: [], brands: [], seasons: [], min: '', max: '' }); render(); };
   ['min', 'max'].forEach(k => { const el = $('#w-' + k); if (el) el.onchange = () => { s[k] = el.value.trim(); render(); }; });
   let qTimer;
   $('#w-q').oninput = e => {
@@ -733,7 +738,7 @@ async function viewWishlist(token) {
     qTimer = setTimeout(async () => { s.q = e.target.value; await render(); const el = $('#w-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250);
   };
   $('#w-sort').onchange = e => { s.sort = e.target.value; render(); };
-  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: s.types[0] || (s.cat === 'all' ? 'dress' : ITEM_TYPES.find(t => t[2] === s.cat)[0]), color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '' });
+  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: s.types[0] || (s.cat === 'all' ? 'dress' : ITEM_TYPES.find(t => t[2] === s.cat)[0]), color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '', seasons: [...s.seasons] });
   $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
 }
 
@@ -774,6 +779,9 @@ async function wishModal(rec) {
         <div class="color-input-row"><input type="color" id="w-color" value="${rec.color || '#BFD5EC'}"><span class="hint" id="w-fam"></span></div>
         <div class="quick-swatches">${QUICK_SWATCHES.map(c => `<button type="button" class="qs" data-qs="${c}" style="background:${c}" aria-label="Use colour ${c}"></button>`).join('')}</div>
         <span class="hint">Used for the colour filter and the little drawing.</span></div>
+      <div class="field"><span class="label">Season</span>
+        <div class="chips" id="w-seasons">${SEASONS.map(([k, l]) => `<button type="button" class="chip ${seasonsOf(rec).includes(k) ? 'on' : ''}" data-season="${k}" aria-pressed="${seasonsOf(rec).includes(k)}">${l}</button>`).join('')}</div>
+        <span class="hint">Pick all that fit — all four = wear it all year.</span></div>
       <div class="field"><label for="w-note">Note</label><textarea id="w-note">${esc(rec.note)}</textarea></div>
       <p class="error" id="w-err" hidden></p>`,
     foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="w-del">Delete</button>'}
@@ -783,6 +791,7 @@ async function wishModal(rec) {
   fam();
   $('#w-color').addEventListener('input', fam);
   $$('[data-qs]').forEach(b => b.onclick = () => { $('#w-color').value = b.dataset.qs; fam(); preview(); });
+  $$('[data-season]').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   preview();
   ['w-img', 'w-type', 'w-color'].forEach(id => $('#' + id).addEventListener('change', preview));
   $('#w-upload').onclick = async () => {
@@ -806,6 +815,7 @@ async function wishModal(rec) {
       kind: 'wish', name, brand: $('#w-brand').value.trim(), price: $('#w-price').value.trim(), url: safeUrl($('#w-url').value),
       status: $('#w-status').value, type: $('#w-type').value, color: $('#w-color').value, note: $('#w-note').value.trim(),
       imageUrl: safeUrl($('#w-img').value), photoId: finalPhoto,
+      seasons: $$('[data-season].on').map(b => b.dataset.season),
     });
     await db.put(rec); closeModal(); render();
   };
