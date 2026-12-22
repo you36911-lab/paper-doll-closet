@@ -349,7 +349,7 @@ export function faceSVG(look = {}) {
 // ---- Item silhouettes for wishlist placeholders ----------------------------
 
 export const ITEM_CATEGORIES = [
-  ['clothes', 'Clothes'], ['legwear', 'Tights & socks'], ['lingerie', 'Lingerie'], ['bags', 'Bags'], ['shoes', 'Shoes'], ['hats', 'Hats'], ['accessories', 'Accessories'], ['makeup', 'Makeup'], ['nails', 'Nails'],
+  ['clothes', 'Clothes'], ['legwear', 'Tights & socks'], ['lingerie', 'Lingerie'], ['bags', 'Bags'], ['shoes', 'Shoes'], ['hats', 'Hats'], ['accessories', 'Accessories'], ['makeup', 'Beauty'], ['nails', 'Nails'],
 ];
 // [key, label, category]
 export const ITEM_TYPES = [
