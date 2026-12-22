@@ -58,6 +58,7 @@ const LINGERIE_BRANDS = [
   ["Women'secret", 'https://womensecret.com/de/de', '€', ['Lingerie'], 'Cute cotton sets, small prints and pastels'],
 ];
 const GANNI = ['Ganni', 'https://www.ganni.com/de/', '€€€', ['Knitwear', 'Outerwear'], 'Danish brand – cute collars, cardigans and pretty details. Pick the calmer pieces, some prints are loud'];
+const COS = ['COS', 'https://www.cos.com', '€€', ['Basics', 'Knitwear', 'Outerwear'], 'Clean, minimal shapes – good wool knits, shirts and coats for work. Calm colours, easy to combine'];
 const ADD_LINGERIE_TAG = ['& other stories', 'uniqlo', 'h&m'];
 const brandRec = ([name, url, tier, tags, goodFor]) => ({ kind: 'brand', name, url, tier, tags, goodFor, products: [], mySize: '', fitNote: '' });
 
@@ -108,6 +109,10 @@ export const MIGRATIONS = [
         await db.put(b);
       }
     }
+  } },
+  { id: 'add-cos-dec26', run: async (db) => {
+    const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
+    if (!have.has('cos')) await db.put(brandRec(COS));
   } },
 ];
 
@@ -199,6 +204,7 @@ export function seedRecords() {
   BUDGET_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
   LINGERIE_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
   out.push(rec('brand', brandRec(GANNI)));
+  out.push(rec('brand', brandRec(COS)));
   out.filter(r => r.kind === 'brand' && ADD_LINGERIE_TAG.includes(r.name.toLowerCase())).forEach(r => { r.tags = [...r.tags, 'Lingerie']; });
 
   // Wishlist
