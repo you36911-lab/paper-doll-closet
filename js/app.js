@@ -459,10 +459,7 @@ function lookModal(rec, items) {
 // =====================================================================
 async function viewBrands(token) {
   const s = state.brands;
-  // always A–Z (ignoring case and accents); names starting with a symbol like '&' come first
-  const startsWithSymbol = n => !/^[\p{L}\p{N}]/u.test(n || '');
-  const brands = (await db.all('brand')).sort((a, b) =>
-    startsWithSymbol(b.name) - startsWithSymbol(a.name) || (a.name || '').localeCompare(b.name || '', 'en', { sensitivity: 'base' }));
+  const brands = sortBrands(await db.all('brand'));
   if (stale(token)) return;
   const tags = ['All', ...new Set(brands.flatMap(b => b.tags || []))];
   if (!tags.includes(s.tag)) s.tag = 'All';
@@ -594,6 +591,10 @@ function colorFamily(hex) {
 }
 const SEASONS = [['spring', 'Spring'], ['summer', 'Summer'], ['autumn', 'Autumn'], ['winter', 'Winter']];
 const seasonsOf = w => (w.seasons && w.seasons.length) ? w.seasons : [];
+// brand names A–Z (ignoring case and accents); names starting with a symbol like '&' come first
+const startsWithSymbol = n => !/^[\p{L}\p{N}]/u.test(n || '');
+const byBrandName = (a, b) => startsWithSymbol(b) - startsWithSymbol(a) || (a || '').localeCompare(b || '', 'en', { sensitivity: 'base' });
+const sortBrands = list => list.sort((a, b) => byBrandName(a.name, b.name));
 const toggleIn = (arr, v) => arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v];
 
 // a wishlist item's pictures: uploaded photos (blob ids) and image links (https://…), mixed, first = cover
@@ -670,7 +671,7 @@ async function viewWishlist(token) {
   // options offered in the panel: types of the chosen category, colours and brands you actually have
   const typeOpts = ITEM_TYPES.filter(t => (s.cat === 'all' || t[2] === s.cat) && (items.some(w => w.type === t[0]) || s.types.includes(t[0])));
   const colorOpts = COLOR_FAMILIES.filter(f => items.some(w => colorFamily(w.color) === f[0]) || s.colors.includes(f[0]));
-  const brandOpts = [...new Set(items.map(brandKey).filter(Boolean).concat(s.brands))].sort(byName);
+  const brandOpts = [...new Set(items.map(brandKey).filter(Boolean).concat(s.brands))].sort(byBrandName);
   const active = s.types.length + s.colors.length + s.brands.length + s.seasons.length + (lo !== null) + (hi !== null);
   const imgs = await Promise.all(shown.map(wishImage));
   if (stale(token)) return;
@@ -760,7 +761,7 @@ async function viewWishlist(token) {
 
 async function wishModal(rec) {
   const isNew = !rec.id;
-  const brands = await db.all('brand');
+  const brands = sortBrands(await db.all('brand'));
   let photos = [...photosOf(rec)];   // current order; first = cover
   const added = [];                   // uploaded in this dialog (cleaned up if you cancel)
   let saved = false;
