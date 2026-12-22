@@ -564,11 +564,11 @@ function priceValue(p) {
 // colour families, used for filtering + quick swatches in the item form
 const COLOR_FAMILIES = [
   ['white', 'White / cream', '#F5EFE4'], ['black', 'Black', '#26262B'], ['grey', 'Grey', '#A4A4AA'],
-  ['beige', 'Beige / brown', '#C9AE8E'], ['pink', 'Pink', '#EBC1CC'], ['red', 'Red / burgundy', '#A8344A'],
+  ['beige', 'Beige / camel', '#C9AE8E'], ['brown', 'Dark brown', '#6B4A36'], ['pink', 'Pink', '#EBC1CC'], ['red', 'Red / burgundy', '#A8344A'],
   ['orange', 'Orange', '#E5A472'], ['yellow', 'Yellow', '#EBD88A'], ['green', 'Green', '#A9C2A0'],
   ['lightblue', 'Light blue', '#BFD5EC'], ['blue', 'Blue / navy', '#5D7FAE'], ['purple', 'Purple / lilac', '#C8B8E0'],
 ];
-const QUICK_SWATCHES = [...COLOR_FAMILIES.map(f => f[2]), '#27304A', '#7A5640'];
+const QUICK_SWATCHES = [...COLOR_FAMILIES.map(f => f[2]), '#27304A'];
 function colorFamily(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null;
   const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
@@ -580,7 +580,7 @@ function colorFamily(hex) {
   if (l > .93 || (l > .86 && (sat < .3 || (h >= 30 && h < 65 && sat < .7)))) return 'white';  // cream/ivory count as white
   if (l < .16) return 'black';
   if (sat < .12) return 'grey';
-  if (h >= 15 && h < 50 && (l < .42 || sat < .5)) return 'beige';
+  if (h >= 15 && h < 50 && (l < .42 || sat < .5)) return l < .45 ? 'brown' : 'beige';
   if (h >= 290 && h < 345) return 'pink';
   if (h >= 345 || h < 15) return l > .68 ? 'pink' : 'red';
   if (h < 42) return 'orange';
