@@ -364,6 +364,7 @@ export const ITEM_TYPES = [
   ['hat', 'Hat', 'hats'], ['jewelry', 'Jewellery', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
   ['scarf', 'Scarf', 'accessories'], ['gloves', 'Gloves', 'accessories'],
   ['beauty', 'Lip / eye / face makeup', 'makeup'], ['skincare', 'Skincare', 'makeup'],
+  ['perfume', 'Perfume', 'makeup'], ['bodymist', 'Body mist / spray', 'makeup'], ['bodycare', 'Body care (lotion, wash…)', 'makeup'], ['haircare', 'Hair care', 'makeup'],
   ['nails', 'Nail polish', 'nails'],
 ];
 export const categoryOf = type => (ITEM_TYPES.find(t => t[0] === type) || [, , 'accessories'])[2];
@@ -452,6 +453,21 @@ export function itemSVG(type, hex = '#BFD5EC') {
         `<rect x="28" y="96" width="41" height="12" rx="3" fill="${l}" stroke="${s}" stroke-width="1.2"/>`);
     case 'nails':
       return w(`<rect x="41" y="14" width="18" height="38" rx="3" fill="#3A3A40"/><rect x="28" y="50" width="44" height="56" rx="12" fill="${c}" stroke="${s}" stroke-width="1.4"/><path d="M36,60 Q38,80 36,96" stroke="#fff" stroke-width="3" opacity=".55" fill="none" stroke-linecap="round"/>`);
+    case 'perfume':
+      return w(`<rect x="44" y="14" width="12" height="10" rx="1.5" fill="#C9C3B8"/><rect x="40" y="22" width="20" height="14" rx="3" fill="${l}" stroke="${s}" stroke-width="1.2"/>` +
+        `<rect x="22" y="38" width="56" height="62" rx="12" fill="${c}" stroke="${s}" stroke-width="1.4" opacity=".92"/>` +
+        `<path d="M30,48 Q32,44 38,44" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/><rect x="36" y="62" width="28" height="16" rx="2" fill="#fff" opacity=".7"/>`);
+    case 'bodymist':
+      return w(`<rect x="42" y="8" width="16" height="10" rx="2" fill="#C9C3B8"/><path d="M58,12 L64,12" stroke="#C9C3B8" stroke-width="2"/>` +
+        `<circle cx="70" cy="9" r="1.4" fill="${s}" opacity=".5"/><circle cx="74" cy="13" r="1.2" fill="${s}" opacity=".4"/><circle cx="70" cy="16" r="1" fill="${s}" opacity=".35"/>` +
+        `<path d="M40,22 Q40,18 44,18 L56,18 Q60,18 60,22 L64,30 L64,104 L36,104 L36,30 Z" fill="${c}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<rect x="40" y="52" width="20" height="30" rx="2" fill="#fff" opacity=".7"/>`);
+    case 'bodycare':
+      return w(`<rect x="44" y="8" width="12" height="8" fill="#C9C3B8"/><path d="M50,8 L50,4 L64,4" stroke="#C9C3B8" stroke-width="3" fill="none"/><rect x="40" y="16" width="20" height="10" rx="2" fill="#C9C3B8"/>` +
+        `<rect x="32" y="26" width="36" height="80" rx="9" fill="${c}" stroke="${s}" stroke-width="1.4"/><rect x="38" y="50" width="24" height="30" rx="2" fill="#fff" opacity=".7"/>`);
+    case 'haircare':
+      return w(`<rect x="38" y="10" width="24" height="12" rx="3" fill="#C9C3B8"/><path d="M36,22 L64,22 Q70,30 70,40 L70,104 L30,104 L30,40 Q30,30 36,22 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/>` +
+        `<path d="M40,56 Q44,50 48,56 T56,56 T64,56" stroke="#fff" stroke-width="2.4" fill="none" opacity=".8"/><path d="M40,66 Q44,60 48,66 T56,66 T64,66" stroke="#fff" stroke-width="2.4" fill="none" opacity=".6"/>`);
     case 'skincare':
       return w(`<path d="M34,14 L66,14 L62,96 L38,96 Z" fill="${l}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/><rect x="36" y="96" width="28" height="12" rx="2" fill="#C9C3B8"/><rect x="40" y="40" width="20" height="26" rx="2" fill="#fff" opacity=".75"/><path d="M34,14 L66,14" stroke="${s}" stroke-width="3"/>`);
     case 'beauty':
