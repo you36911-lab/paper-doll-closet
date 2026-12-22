@@ -361,7 +361,7 @@ export const ITEM_TYPES = [
   ['bralette', 'Bralette / bra', 'lingerie'], ['lingerieset', 'Lingerie set', 'lingerie'], ['briefs', 'Briefs', 'lingerie'],
   ['bag', 'Bag', 'bags'],
   ['shoes', 'Shoes', 'shoes'],
-  ['hat', 'Hat', 'hats'], ['jewelry', 'Jewellery', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
+  ['hat', 'Hat', 'hats'], ['jewelry', 'Jewellery', 'accessories'], ['watch', 'Watch', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
   ['scarf', 'Scarf', 'accessories'], ['gloves', 'Gloves', 'accessories'],
   ['beauty', 'Lip / eye / face makeup', 'makeup'], ['skincare', 'Skincare', 'makeup'],
   ['perfume', 'Perfume', 'makeup'], ['bodymist', 'Body mist / spray', 'makeup'], ['bodycare', 'Body care (lotion, wash…)', 'makeup'], ['haircare', 'Hair care', 'makeup'],
@@ -440,6 +440,13 @@ export function itemSVG(type, hex = '#BFD5EC') {
       return w(bra(c, s, l, 8) + briefs(c, s, l, 62));
     case 'tights':
       return w(`<path d="M32,12 L68,12 L68,30 L62,108 L52,108 L50,42 L48,108 L38,108 L32,30 Z" fill="${c}" opacity=".85" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/><path d="M32,18 L68,18" stroke="${s}"/>`);
+    case 'watch':
+      return w(`<path d="M40,8 L60,8 L58,34 L42,34 Z M42,86 L58,86 L60,112 L40,112 Z" fill="${c}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<path d="M44,16 L56,16 M44,24 L56,24 M44,96 L56,96 M44,104 L56,104" stroke="${s}" opacity=".4"/>` +
+        `<circle cx="50" cy="60" r="27" fill="#D9C79F" stroke="${s}" stroke-width="1.4"/><circle cx="50" cy="60" r="22" fill="#FFFDF8" stroke="${s}" stroke-width="1"/>` +
+        `<rect x="76" y="56" width="5" height="8" rx="1.5" fill="#D9C79F" stroke="${s}" stroke-width="1"/>` +
+        [0, 90, 180, 270].map(d => `<path d="M50,41 L50,45" stroke="${s}" stroke-width="1.6" transform="rotate(${d} 50 60)"/>`).join('') +
+        `<path d="M50,60 L50,47 M50,60 L59,64" stroke="${s}" stroke-width="1.8" stroke-linecap="round"/><circle cx="50" cy="60" r="1.8" fill="${s}"/>`);
     case 'jewelry':
       return w(`<path d="M18,14 Q50,78 82,14" fill="none" stroke="${s}" stroke-width="2"/><circle cx="50" cy="66" r="9" fill="${c}" stroke="${s}" stroke-width="1.4"/><circle cx="47" cy="63" r="2.5" fill="#fff" opacity=".8"/>
         <circle cx="30" cy="96" r="7" fill="#F7F4EE" stroke="#CFC8BC"/><circle cx="70" cy="96" r="7" fill="#F7F4EE" stroke="#CFC8BC"/><path d="M30,84 L30,89 M70,84 L70,89" stroke="${s}" stroke-width="1.6"/>`);
