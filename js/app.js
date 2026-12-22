@@ -895,13 +895,13 @@ async function shopButtonModal() {
     title: 'Save from any shop',
     body: `
       <p>Put this button in your browser's bookmarks bar once. Then, on any product page (Zara, ASOS, Cider…), click it and the <strong>Add item</strong> form opens here with the name, brand, price, link and photos filled in.</p>
-      <div class="bm-wrap"><a class="btn bm-btn" id="bm" href="${esc(bookmarkletHref())}" draggable="true" title="Drag me to your bookmarks bar">${ICON.plus} Save to Paper Doll</a></div>
+      <div class="bm-wrap"><a class="btn bm-btn" id="bm" href="${esc(bookmarkletHref())}" draggable="true" title="Drag me to your bookmarks bar">🎀 Save to Paper Doll</a></div>
       <ol class="bm-steps">
         <li>Show the bookmarks bar: <strong>Ctrl + Shift + B</strong> (Mac: <strong>⌘ + Shift + B</strong>).</li>
         <li><strong>Drag</strong> the pink button above onto the bar.</li>
-        <li>On a shop's product page, click <strong>Save to Paper Doll</strong>. Check the category and press Save.</li>
+        <li>On a shop's product page, click <strong>🎀 Save to Paper Doll</strong>. Check the category and press Save.</li>
       </ol>
-      <p class="hint">It reads the page in your own browser, nothing is sent anywhere else. Some shops hide the price or photos, so fill in whatever is missing. If nothing opens, allow pop-ups for that shop.</p>`,
+      <p class="hint">Browsers don't let bookmark buttons like this have their own icon, so the 🎀 in its name marks it instead. It reads the page in your own browser, nothing is sent anywhere else. Some shops hide the price or photos, so fill in whatever is missing. If nothing opens, allow pop-ups for that shop.</p>`,
   });
   $('#bm').onclick = e => { e.preventDefault(); toast('Drag it to your bookmarks bar instead of clicking'); };
 }
