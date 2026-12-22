@@ -580,7 +580,7 @@ function priceValue(p) {
 const COLOR_FAMILIES = [
   ['white', 'White / cream', '#F5EFE4'], ['black', 'Black', '#26262B'], ['grey', 'Grey', '#A4A4AA'],
   ['beige', 'Beige / camel', '#C9AE8E'], ['brown', 'Dark brown', '#6B4A36'], ['pink', 'Pink', '#EBC1CC'], ['red', 'Red / burgundy', '#A8344A'],
-  ['orange', 'Orange', '#E5A472'], ['yellow', 'Yellow', '#EBD88A'], ['green', 'Green', '#A9C2A0'],
+  ['orange', 'Orange', '#E5A472'], ['yellow', 'Yellow', '#EBD88A'], ['green', 'Green / khaki', '#A9C2A0'],
   ['lightblue', 'Light blue', '#BFD5EC'], ['blue', 'Blue / navy', '#5D7FAE'], ['purple', 'Purple / lilac', '#C8B8E0'],
 ];
 const NO_COLOR_DRAW = '#E4DED3';   // neutral paper colour for drawings of items with no colour picked
@@ -600,7 +600,7 @@ function colorFamily(hex) {
   if (h >= 290 && h < 345) return 'pink';
   if (h >= 345 || h < 15) return l > .68 ? 'pink' : 'red';
   if (h < 42) return 'orange';
-  if (h < 68) return 'yellow';
+  if (h < 70) return (l < .5 || (sat < .45 && l < .62)) ? 'green' : 'yellow';   // dull/dark yellows are olive & khaki
   if (h < 170) return 'green';
   if (h < 255) return l > .74 ? 'lightblue' : 'blue';
   return 'purple';
