@@ -701,7 +701,8 @@ async function viewWishlist(token) {
     <div class="page-head">
       <div><span class="eyebrow">Shopping</span><h1>Wishlist</h1>
       <p>Things you're eyeing. Add a photo or an image link so you can see them at a glance.</p></div>
-      <button class="btn" id="add-wish">${ICON.plus} Add item</button>
+      <div class="head-btns"><button class="btn ghost desktop-only" id="shop-btn" title="Add items straight from shop pages">Save from shop</button>
+      <button class="btn" id="add-wish">${ICON.plus} Add item</button></div>
     </div>
     <div class="filter-row">
       <span class="filter-label">Status</span>
@@ -770,8 +771,139 @@ async function viewWishlist(token) {
     qTimer = setTimeout(async () => { s.q = e.target.value; await render(); const el = $('#w-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250);
   };
   $('#w-sort').onchange = e => { s.sort = e.target.value; render(); };
+  $('#shop-btn').onclick = shopButtonModal;
   $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: '', color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '', seasons: [...s.seasons] });
   $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
+}
+
+
+// =====================================================================
+// SAVE FROM SHOP (bookmarklet): reads the product page you're on and opens
+// this site with a filled-in "Add item" form. Runs in your own browser only.
+// =====================================================================
+function grabProduct(APP) {
+  var d = document;
+  var meta = function (sel) { var e = d.querySelector(sel); return e ? (e.getAttribute('content') || e.textContent || '').trim() : ''; };
+  var P = null;
+  var isProd = function (t) { return t === 'Product' || t === 'ProductGroup' || (Array.isArray(t) && (t.indexOf('Product') > -1 || t.indexOf('ProductGroup') > -1)); };
+  var walk = function (o) {
+    if (!o || P) return;
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    if (typeof o !== 'object') return;
+    if (isProd(o['@type'])) { P = o; return; }
+    if (o['@graph']) walk(o['@graph']);
+    if (o.mainEntity) walk(o.mainEntity);
+  };
+  d.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) { try { walk(JSON.parse(s.textContent)); } catch (e) {} });
+  var name = (P && P.name) || meta('meta[property="og:title"]') || d.title || '';
+  var brand = (P && P.brand && (P.brand.name || (typeof P.brand === 'string' ? P.brand : ''))) || meta('meta[property="og:site_name"]') || '';
+  var of = P && (P.offers || (P.hasVariant && P.hasVariant[0] && P.hasVariant[0].offers));
+  if (of && of.offers) of = of.offers;
+  if (Array.isArray(of)) of = of[0];
+  var price = (of && (of.price || of.lowPrice || (of.priceSpecification && (of.priceSpecification.price || (of.priceSpecification[0] && of.priceSpecification[0].price))))) ||
+    meta('meta[property="product:price:amount"]') || meta('meta[property="og:price:amount"]') || meta('[itemprop="price"]');
+  var cur = (of && (of.priceCurrency || (of.priceSpecification && of.priceSpecification.priceCurrency))) ||
+    meta('meta[property="product:price:currency"]') || meta('meta[property="og:price:currency"]') || meta('[itemprop="priceCurrency"]');
+  var imgs = [];
+  var addImg = function (x) {
+    if (!x) return;
+    if (Array.isArray(x)) { x.forEach(addImg); return; }
+    if (typeof x === 'object') x = x.url || x.contentUrl || '';
+    try { x = new URL(x, location.href).href; } catch (e) { return; }
+    if (/^https?:/.test(x) && imgs.indexOf(x) < 0) imgs.push(x);
+  };
+  if (P) addImg(P.image);
+  if (P && !P.image && P.hasVariant && P.hasVariant[0]) addImg(P.hasVariant[0].image);
+  d.querySelectorAll('meta[property="og:image"], meta[property="og:image:secure_url"]').forEach(function (m) { addImg(m.getAttribute('content')); });
+  var data = { name: String(name).slice(0, 200), brand: String(brand).slice(0, 80), price: price ? String(price) + ' ' + (cur || '') : '',
+    url: location.href.split('#')[0], host: location.hostname, images: imgs.slice(0, 6) };
+  var w = window.open(APP + '?add=' + encodeURIComponent(JSON.stringify(data)), 'paperdollcloset');
+  if (!w) alert('Paper Doll Closet: please allow pop-ups for this site, then click again.');
+}
+const bookmarkletHref = () => {
+  const app = location.origin + location.pathname;
+  return 'javascript:' + encodeURIComponent(`(${grabProduct.toString()})(${JSON.stringify(app)});void 0`);
+};
+
+// guess the wishlist type from a product name (English + German shop words)
+const TYPE_GUESSES = [
+  ['lingerieset', /(bralette|\bbh\b|\bbra\b).*\bset\b|lingerie.?set|wäsche.?set|dessous.?set|\bset\b.*(bralette|\bbh\b|\bbra\b)/],
+  ['dress', /dress|kleid/],
+  ['bralette', /bralette|\bbh\b|\bbra\b|bustier/],
+  ['briefs', /\bslip\b|briefs?\b|panty|panties|knickers|hipster|tanga|höschen|\bstring\b/],
+  ['tights', /tights|strumpfhose|feinstrumpf|nylons/],
+  ['socks', /socks?\b|socken|strümpfe/],
+  ['skirt', /skort|hosenrock|skirt|\brock\b|minirock/],
+  ['shorts', /shorts/],
+  ['trousers', /trousers|pants|jeans|\bhose\b|chino|leggings/],
+  ['hoodie', /hoodie|sweatshirt|kapuzen/],
+  ['cardigan', /cardigan|strickjacke/],
+  ['vest', /\bvest\b|pullunder|weste|gilet/],
+  ['blazer', /blazer/],
+  ['cape', /\bcape\b|poncho/],
+  ['outer', /coat|mantel|jacket|jacke|trench|parka|bomber/],
+  ['sweater', /sweater|jumper|pullover|knit|strick/],
+  ['top', /t-?shirt|\btee\b|\btop\b|tank|camisole|longsleeve/],
+  ['blouse', /blouse|bluse|\bshirt\b|hemd/],
+  ['bag', /\bbag\b|tasche|handbag|tote|clutch|shopper|purse/],
+  ['shoes', /shoes?\b|schuh|loafer|ballerina|ballet flat|boots?\b|stiefel|sneaker|mary.?jane|sandal|pumps|mules?\b|heels/],
+  ['hat', /\bhat\b|\bhut\b|beanie|mütze|beret|baskenmütze|\bcap\b|kappe/],
+  ['watch', /\bwatch\b|\buhr\b|armbanduhr/],
+  ['jewelry', /earrings?|ohrring|necklace|halskette|kette|bracelet|armband|\bring\b|pendant|anhänger|jewel|schmuck/],
+  ['hairacc', /hair.?clip|haarspange|haarklammer|scrunchie|haargummi|headband|haarreif|claw clip/],
+  ['scarf', /scarf|schal|tuch\b/],
+  ['gloves', /gloves?|handschuh/],
+  ['perfume', /parfum|perfume|eau de|fragrance|duft/],
+  ['bodymist', /body.?mist|body.?spray|körperspray/],
+  ['bodycare', /lotion|body.?wash|duschgel|body.?butter|bodylotion|körper/],
+  ['haircare', /shampoo|conditioner|hair.?oil|haaröl|spülung|haarmaske/],
+  ['skincare', /serum|cream|creme|moisturi|cleanser|toner|sunscreen|spf|essence|ampoule/],
+  ['nails', /nail|nagellack/],
+  ['beauty', /lipstick|lip tint|lippen|mascara|eyeshadow|lidschatten|blush|rouge|foundation|concealer|eyeliner|brow|augenbrauen|palette|cushion/],
+];
+const guessType = name => { const n = (name || '').toLowerCase(); const hit = TYPE_GUESSES.find(([, re]) => re.test(n)); return hit ? hit[0] : ''; };
+
+// "Cotton blouse | ZARA Germany" → "Cotton blouse"; match the shop to one of your brands
+const cleanName = n => {
+  let t = String(n || '').split(/\s+[|–—]\s+|\s+-\s+(?=[^-]*$)/)[0].trim();
+  if (t.length > 3 && t === t.toUpperCase()) t = t.charAt(0) + t.slice(1).toLowerCase();   // SHOUTY SHOP NAMES → Sentence case
+  return t;
+};
+async function matchBrand(raw, host) {
+  const brands = await db.all('brand');
+  const flat = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const r = flat(raw), h = flat(host);
+  const hit = brands.find(b => flat(b.name) && (r === flat(b.name) || r.startsWith(flat(b.name)))) ||
+    brands.filter(b => flat(b.name).length > 2 && h.includes(flat(b.name))).sort((a, b) => flat(b.name).length - flat(a.name).length)[0];
+  return hit ? hit.name : String(raw || '').replace(/\s+(germany|deutschland|de|official( site| store)?|online shop|shop)$/i, '').trim();
+}
+
+async function addFromShop(data) {
+  const url = safeUrl(data.url);
+  const existing = url && (await db.all('wish')).find(w => w.url === url);
+  if (existing) { toast('Already on your wishlist'); return wishModal(existing); }
+  const name = cleanName(data.name);
+  wishModal({
+    name, brand: await matchBrand(data.brand, data.host), price: formatPrice(data.price), url,
+    type: guessType(name), color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '',
+    photoIds: (data.images || []).map(safeUrl).filter(Boolean).slice(0, 6), seasons: [],
+  });
+}
+
+async function shopButtonModal() {
+  openModal({
+    title: 'Save from any shop',
+    body: `
+      <p>Put this button in your browser's bookmarks bar once. Then, on any product page (Zara, ASOS, Cider…), click it and the <strong>Add item</strong> form opens here with the name, brand, price, link and photos filled in.</p>
+      <div class="bm-wrap"><a class="btn bm-btn" id="bm" href="${esc(bookmarkletHref())}" draggable="true" title="Drag me to your bookmarks bar">${ICON.plus} Save to Paper Doll</a></div>
+      <ol class="bm-steps">
+        <li>Show the bookmarks bar: <strong>Ctrl + Shift + B</strong> (Mac: <strong>⌘ + Shift + B</strong>).</li>
+        <li><strong>Drag</strong> the pink button above onto the bar.</li>
+        <li>On a shop's product page, click <strong>Save to Paper Doll</strong>. Check the category and press Save.</li>
+      </ol>
+      <p class="hint">It reads the page in your own browser, nothing is sent anywhere else. Some shops hide the price or photos, so fill in whatever is missing. If nothing opens, allow pop-ups for that shop.</p>`,
+  });
+  $('#bm').onclick = e => { e.preventDefault(); toast('Drag it to your bookmarks bar instead of clicking'); };
 }
 
 async function wishModal(rec) {
@@ -1225,6 +1357,13 @@ async function boot() {
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   window.addEventListener('hashchange', () => { closeModal(); render(); window.scrollTo(0, 0); });
+  const incoming = new URLSearchParams(location.search).get('add');
+  if (incoming) {
+    history.replaceState(null, '', location.pathname + '#wishlist');
+    await render();
+    try { await addFromShop(JSON.parse(incoming)); } catch (e) { toast('Could not read that page'); }
+    return void ('serviceWorker' in navigator && location.protocol === 'https:' && navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
   render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
