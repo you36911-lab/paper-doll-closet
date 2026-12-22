@@ -63,6 +63,12 @@ const brandRec = ([name, url, tier, tags, goodFor]) => ({ kind: 'brand', name, u
 
 // Things added after the first version, so people who already have data get them too.
 export const MIGRATIONS = [
+  { id: 'clear-lingerie-seasons-dec26', run: async (db) => {
+    // lingerie isn't seasonal: take the season tags off every bra / briefs / set
+    for (const w of await db.all('wish')) {
+      if (['bralette', 'lingerieset', 'briefs'].includes(w.type) && w.seasons && w.seasons.length) { w.seasons = []; await db.put(w); }
+    }
+  } },
   { id: 'add-coach', run: async (db) => {
     const brands = await db.all('brand');
     if (brands.some(b => b.name.toLowerCase() === 'coach')) return;
