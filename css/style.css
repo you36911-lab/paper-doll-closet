@@ -336,3 +336,6 @@ details.adjust summary { cursor: pointer; font-size: 13px; color: var(--ink-soft
 .gal-actions { margin-top: 8px; flex-wrap: wrap; }
 .link-add { display: flex; gap: 6px; }
 .link-add input { flex: 1; min-width: 0; }
+select.invalid { border-color: #C0566B; box-shadow: 0 0 0 3px rgba(192,86,107,.15); }
+#w-type:invalid { color: var(--muted, #8A8FA3); }
+#w-type option, #w-type optgroup { color: var(--ink); }

@@ -770,7 +770,7 @@ async function viewWishlist(token) {
     qTimer = setTimeout(async () => { s.q = e.target.value; await render(); const el = $('#w-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250);
   };
   $('#w-sort').onchange = e => { s.sort = e.target.value; render(); };
-  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: s.types[0] || (s.cat === 'all' ? 'dress' : ITEM_TYPES.find(t => t[2] === s.cat)[0]), color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '', seasons: [...s.seasons] });
+  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: '', color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '', seasons: [...s.seasons] });
   $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
 }
 
@@ -835,7 +835,7 @@ async function wishModal(rec) {
       <div class="field"><label for="w-url">Link</label><input type="url" id="w-url" value="${esc(rec.url)}" placeholder="https://"></div>
       <div class="field-row">
         <div class="field"><label for="w-status">Status</label><select id="w-status">${STATUSES.map(([k, l]) => `<option value="${k}" ${rec.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div class="field"><label for="w-type">Category</label><select id="w-type">${ITEM_CATEGORIES.map(([ck, cl]) => `<optgroup label="${cl}">${ITEM_TYPES.filter(t => t[2] === ck).map(([k, l]) => `<option value="${k}" ${rec.type === k ? 'selected' : ''}>${l}</option>`).join('')}</optgroup>`).join('')}</select></div>
+        <div class="field"><label for="w-type">Category</label><select id="w-type" required><option value="" disabled ${rec.type ? '' : 'selected'}>Choose one…</option>${ITEM_CATEGORIES.map(([ck, cl]) => `<optgroup label="${cl}">${ITEM_TYPES.filter(t => t[2] === ck).map(([k, l]) => `<option value="${k}" ${rec.type === k ? 'selected' : ''}>${l}</option>`).join('')}</optgroup>`).join('')}</select></div>
       </div>
       <div class="field"><label for="w-color">Colour</label>
         <div class="color-input-row"><input type="color" id="w-color" value="${rec.color || '#BFD5EC'}"><span class="hint" id="w-fam"></span></div>
@@ -857,6 +857,7 @@ async function wishModal(rec) {
   $('#w-price').addEventListener('blur', e => { e.target.value = formatPrice(e.target.value); });
   preview();
   ['w-type', 'w-color'].forEach(id => $('#' + id).addEventListener('change', preview));
+  $('#w-type').addEventListener('change', () => { $('#w-type').classList.remove('invalid'); if ($('#w-err').textContent.startsWith('Choose')) $('#w-err').hidden = true; });
   const addLinks = () => {
     const links = $('#w-img').value.split(/\s+/).map(safeUrl).filter(Boolean);
     if (!links.length) return;
@@ -886,6 +887,10 @@ async function wishModal(rec) {
   $('#w-save').onclick = async () => {
     const name = $('#w-name').value.trim();
     if (!name) { const er = $('#w-err'); er.textContent = 'Give the item a name.'; er.hidden = false; return; }
+    if (!$('#w-type').value) {
+      const er = $('#w-err'); er.textContent = 'Choose a category first.'; er.hidden = false;
+      $('#w-type').classList.add('invalid'); $('#w-type').focus(); return;
+    }
     addLinks();   // a link typed but not yet added still counts
     for (const id of photosOf(rec)) if (!photos.includes(id)) await dropPhoto(id);
     for (const id of added) if (!photos.includes(id)) await removePhoto(id);
