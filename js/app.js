@@ -550,12 +550,27 @@ const STATUSES = [['thinking', 'Thinking'], ['want', 'Want'], ['bought', 'Bought
 const statusPill = st => `<span class="pill ${st === 'bought' ? 'blue' : st === 'want' ? 'rose' : 'lav'}">${(STATUSES.find(x => x[0] === st) || ['', st])[1]}</span>`;
 
 // "€89", "$37.80", "1.299,00 €", "49,95" -> number (or null)
+// tidy any typed price into one format: €89.95 · €1,299.00 · $37.80 · £25.00 · ₩39,000
+const CURRENCIES = [[/\$|usd/i, 'USD'], [/£|gbp/i, 'GBP'], [/₩|krw|원/i, 'KRW'], [/chf|fr\./i, 'CHF'], [/¥|jpy|円/i, 'JPY'], [/kr\b|sek|dkk|nok/i, null]];
+function formatPrice(p) {
+  const raw = String(p || '').trim();
+  const v = priceValue(raw);
+  if (!raw || v === null) return raw;          // nothing we can read: leave it as typed
+  let cur = 'EUR';
+  for (const [re, c] of CURRENCIES) if (re.test(raw)) { cur = c; break; }
+  if (!cur) return raw;                        // kroner etc.: keep as typed
+  const whole = cur === 'KRW' || cur === 'JPY';
+  return new Intl.NumberFormat('en-IE', { style: 'currency', currency: cur, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }).format(v).replace('US$', '$').replace(/CHF\s*/, 'CHF ');
+}
+
 function priceValue(p) {
   const m = String(p || '').match(/\d[\d.,\s]*/);
   if (!m) return null;
   let t = m[0].replace(/\s/g, '');
   const lastComma = t.lastIndexOf(','), lastDot = t.lastIndexOf('.');
-  if (lastComma > lastDot) t = t.replace(/\./g, '').replace(',', '.');      // 1.299,00
+  t = t.replace(/[.,]+$/, '');
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, '');              // 1.299 / 39,000 (thousands, no cents)
+  else if (lastComma > lastDot) t = t.replace(/\./g, '').replace(',', '.');  // 1.299,00
   else t = t.replace(/,/g, '');                                               // 1,299.00
   const v = parseFloat(t);
   return Number.isFinite(v) ? v : null;
@@ -815,7 +830,7 @@ async function wishModal(rec) {
       <div class="field-row">
         <div class="field"><label for="w-brand">Brand</label><input type="text" id="w-brand" value="${esc(rec.brand)}" list="w-brands">
           <datalist id="w-brands">${brands.map(b => `<option value="${esc(b.name)}">`).join('')}</datalist></div>
-        <div class="field"><label for="w-price">Price</label><input type="text" id="w-price" value="${esc(rec.price)}" placeholder="€49"></div>
+        <div class="field"><label for="w-price">Price</label><input type="text" id="w-price" value="${esc(rec.price)}" placeholder="49,90 € or €49.90" inputmode="decimal"></div>
       </div>
       <div class="field"><label for="w-url">Link</label><input type="url" id="w-url" value="${esc(rec.url)}" placeholder="https://"></div>
       <div class="field-row">
@@ -839,6 +854,7 @@ async function wishModal(rec) {
   $('#w-color').addEventListener('input', fam);
   $$('[data-qs]').forEach(b => b.onclick = () => { $('#w-color').value = b.dataset.qs; fam(); preview(); });
   $$('[data-season]').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('#w-price').addEventListener('blur', e => { e.target.value = formatPrice(e.target.value); });
   preview();
   ['w-type', 'w-color'].forEach(id => $('#' + id).addEventListener('change', preview));
   const addLinks = () => {
@@ -875,7 +891,7 @@ async function wishModal(rec) {
     for (const id of added) if (!photos.includes(id)) await removePhoto(id);
     saved = true;
     Object.assign(rec, {
-      kind: 'wish', name, brand: $('#w-brand').value.trim(), price: $('#w-price').value.trim(), url: safeUrl($('#w-url').value),
+      kind: 'wish', name, brand: $('#w-brand').value.trim(), price: formatPrice($('#w-price').value), url: safeUrl($('#w-url').value),
       status: $('#w-status').value, type: $('#w-type').value, color: $('#w-color').value, note: $('#w-note').value.trim(),
       imageUrl: '', photoIds: [...photos], photoId: photos.find(p => !isLink(p)) || '',
       seasons: $$('[data-season].on').map(b => b.dataset.season),
@@ -1196,6 +1212,8 @@ async function boot() {
   try {
     if (!(await db.get('meta'))) await seed();
     await migrate();
+    // keep every wishlist price in the same tidy format
+    for (const w of await db.all('wish')) { const f = formatPrice(w.price); if (f !== (w.price || '')) { w.price = f; await db.put(w); } }
   } catch (e) {
     main.innerHTML = `<div class="empty"><p>This browser is blocking local storage (private mode?). Paper Doll Closet needs it to save your closet.</p></div>`;
     return;
