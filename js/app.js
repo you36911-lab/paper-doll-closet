@@ -583,6 +583,7 @@ const COLOR_FAMILIES = [
   ['orange', 'Orange', '#E5A472'], ['yellow', 'Yellow', '#EBD88A'], ['green', 'Green', '#A9C2A0'],
   ['lightblue', 'Light blue', '#BFD5EC'], ['blue', 'Blue / navy', '#5D7FAE'], ['purple', 'Purple / lilac', '#C8B8E0'],
 ];
+const NO_COLOR_DRAW = '#E4DED3';   // neutral paper colour for drawings of items with no colour picked
 const QUICK_SWATCHES = COLOR_FAMILIES.map(f => f[2]);   // one dot per colour family
 function colorFamily(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null;
@@ -625,12 +626,12 @@ const dropPhoto = p => isLink(p) ? null : removePhoto(p);
 
 async function wishImage(w) {
   const first = photosOf(w)[0];
-  if (first && isLink(first)) return `<img src="${esc(safeUrl(first))}" alt="" referrerpolicy="no-referrer" data-fallback="${w.type || 'accessory'}|${w.color || '#BFD5EC'}">`;
+  if (first && isLink(first)) return `<img src="${esc(safeUrl(first))}" alt="" referrerpolicy="no-referrer" data-fallback="${w.type || 'accessory'}|${w.color || NO_COLOR_DRAW}">`;
   if (first) {
     const u = await db.blobUrl(first);
     if (u) return `<img src="${u}" alt="">`;
   }
-  return itemSVG(w.type || 'accessory', w.color || '#BFD5EC');
+  return itemSVG(w.type || 'accessory', w.color || NO_COLOR_DRAW);
 }
 function wireFallbacks(root = main) {
   $$('img[data-fallback]', root).forEach(img => img.onerror = () => {
@@ -672,7 +673,8 @@ async function viewWishlist(token) {
     shown.sort((a, b) => (!brandKey(a)) - (!brandKey(b)) || byName(a.brand, b.brand) || byName(a.name, b.name));
   } else if (s.sort === 'color') {
     const order = COLOR_FAMILIES.map(f => f[0]);
-    shown.sort((a, b) => order.indexOf(colorFamily(a.color)) - order.indexOf(colorFamily(b.color)));
+    const rank = w => { const i = order.indexOf(colorFamily(w.color)); return i < 0 ? order.length : i; };   // no colour → last
+    shown.sort((a, b) => rank(a) - rank(b));
   } else if (s.sort === 'name') {
     shown.sort((a, b) => byName(a.name, b.name));
   }
@@ -772,7 +774,7 @@ async function viewWishlist(token) {
   };
   $('#w-sort').onchange = e => { s.sort = e.target.value; render(); };
   $('#shop-btn').onclick = shopButtonModal;
-  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: '', color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '', seasons: [...s.seasons] });
+  $('#add-wish').onclick = () => wishModal({ name: '', brand: '', price: '', url: '', type: '', color: '', status: 'thinking', note: '', imageUrl: '', photoId: '', seasons: [...s.seasons] });
   $$('[data-wish]').forEach(b => b.onclick = () => wishModal(items.find(w => w.id === b.dataset.wish)));
 }
 
@@ -885,7 +887,7 @@ async function addFromShop(data) {
   const name = cleanName(data.name);
   wishModal({
     name, brand: await matchBrand(data.brand, data.host), price: formatPrice(data.price), url,
-    type: guessType(name), color: '#BFD5EC', status: 'thinking', note: '', imageUrl: '', photoId: '',
+    type: guessType(name), color: '', status: 'thinking', note: '', imageUrl: '', photoId: '',
     photoIds: (data.images || []).map(safeUrl).filter(Boolean).slice(0, 6), seasons: [],
   });
 }
@@ -913,11 +915,12 @@ async function wishModal(rec) {
   const added = [];                   // uploaded in this dialog (cleaned up if you cancel)
   let saved = false;
   let cur = 0;
+  let noColor = !rec.color;
   const preview = async () => {
     const gal = $('#w-gallery');
     if (!gal) return;
     if (!photos.length) {
-      const temp = { ...rec, photoIds: [], type: $('#w-type').value, color: $('#w-color').value };
+      const temp = { ...rec, photoIds: [], type: $('#w-type').value, color: noColor ? '' : $('#w-color').value };
       gal.innerHTML = `<div class="gal-track"><div class="gal-slide">${await wishImage(temp)}</div></div>`;
       wireFallbacks(gal);
       $('#w-thumbs').innerHTML = '';
@@ -971,8 +974,8 @@ async function wishModal(rec) {
       </div>
       <div class="field"><label for="w-color">Colour</label>
         <div class="color-input-row"><input type="color" id="w-color" value="${rec.color || '#BFD5EC'}"><span class="hint" id="w-fam"></span></div>
-        <div class="quick-swatches">${QUICK_SWATCHES.map(c => `<button type="button" class="qs" data-qs="${c}" style="background:${c}" aria-label="Use colour ${c}"></button>`).join('')}</div>
-        <span class="hint">Used for the colour filter and the little drawing.</span></div>
+        <div class="quick-swatches"><button type="button" class="qs qs-none" id="w-nocolor" aria-label="No colour" title="No colour"></button>${QUICK_SWATCHES.map(c => `<button type="button" class="qs" data-qs="${c}" style="background:${c}" aria-label="Use colour ${c}"></button>`).join('')}</div>
+        <span class="hint">Used for the colour filter and the little drawing. Tap ⊘ for no colour (perfume, body mist…).</span></div>
       <div class="field"><span class="label">Season</span>
         <div class="chips" id="w-seasons">${SEASONS.map(([k, l]) => `<button type="button" class="chip ${seasonsOf(rec).includes(k) ? 'on' : ''}" data-season="${k}" aria-pressed="${seasonsOf(rec).includes(k)}">${l}</button>`).join('')}</div>
         <span class="hint">Pick all that fit — all four = wear it all year.</span></div>
@@ -981,10 +984,17 @@ async function wishModal(rec) {
     foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="w-del">Delete</button>'}
       <div class="btn-row">${safeUrl(rec.url) ? `<a class="btn ghost" href="${esc(safeUrl(rec.url))}" target="_blank" rel="noopener">${ICON.link} Open shop</a>` : ''}<button class="btn" id="w-save">Save</button></div>`,
   });
-  const fam = () => { const f = COLOR_FAMILIES.find(x => x[0] === colorFamily($('#w-color').value)); $('#w-fam').textContent = f ? f[1] : ''; };
+  const fam = () => {
+    const f = !noColor && COLOR_FAMILIES.find(x => x[0] === colorFamily($('#w-color').value));
+    $('#w-fam').textContent = noColor ? 'No colour' : (f ? f[1] : '');
+    $('#w-color').classList.toggle('is-none', noColor);
+    $('#w-nocolor').classList.toggle('on', noColor);
+    $('#w-nocolor').setAttribute('aria-pressed', noColor);
+  };
   fam();
-  $('#w-color').addEventListener('input', fam);
-  $$('[data-qs]').forEach(b => b.onclick = () => { $('#w-color').value = b.dataset.qs; fam(); preview(); });
+  $('#w-color').addEventListener('input', () => { noColor = false; fam(); });
+  $$('[data-qs]').forEach(b => b.onclick = () => { $('#w-color').value = b.dataset.qs; noColor = false; fam(); preview(); });
+  $('#w-nocolor').onclick = () => { noColor = true; fam(); preview(); };
   $$('[data-season]').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('#w-price').addEventListener('blur', e => { e.target.value = formatPrice(e.target.value); });
   preview();
@@ -1029,7 +1039,7 @@ async function wishModal(rec) {
     saved = true;
     Object.assign(rec, {
       kind: 'wish', name, brand: $('#w-brand').value.trim(), price: formatPrice($('#w-price').value), url: safeUrl($('#w-url').value),
-      status: $('#w-status').value, type: $('#w-type').value, color: $('#w-color').value, note: $('#w-note').value.trim(),
+      status: $('#w-status').value, type: $('#w-type').value, color: noColor ? '' : $('#w-color').value, note: $('#w-note').value.trim(),
       imageUrl: '', photoIds: [...photos], photoId: photos.find(p => !isLink(p)) || '',
       seasons: $$('[data-season].on').map(b => b.dataset.season),
     });

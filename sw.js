@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION when files change.
-const VERSION = 'pdc-v42';
+const VERSION = 'pdc-v43';
 const SHELL = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/db.js', 'js/art.js', 'js/seed.js', 'js/doll3d.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/favicon-32.png', 'favicon.ico'];
 
 self.addEventListener('install', e => {

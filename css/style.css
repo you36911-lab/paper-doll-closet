@@ -346,3 +346,6 @@ select.invalid { border-color: #C0566B; box-shadow: 0 0 0 3px rgba(192,86,107,.1
 .bm-wrap { display: flex; justify-content: center; margin: 16px 0; }
 .bm-btn { background: var(--rose, #E8B4C2); color: var(--ink); border-color: transparent; cursor: grab; }
 .bm-steps { padding-left: 20px; display: grid; gap: 6px; margin: 0 0 12px; }
+.qs-none { background: #fff linear-gradient(135deg, transparent 45%, #C0566B 45%, #C0566B 55%, transparent 55%); }
+.qs.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+input[type="color"].is-none { opacity: .35; }
