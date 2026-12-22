@@ -583,7 +583,7 @@ const COLOR_FAMILIES = [
   ['orange', 'Orange', '#E5A472'], ['yellow', 'Yellow', '#EBD88A'], ['green', 'Green', '#A9C2A0'],
   ['lightblue', 'Light blue', '#BFD5EC'], ['blue', 'Blue / navy', '#5D7FAE'], ['purple', 'Purple / lilac', '#C8B8E0'],
 ];
-const QUICK_SWATCHES = [...COLOR_FAMILIES.map(f => f[2]), '#27304A'];
+const QUICK_SWATCHES = COLOR_FAMILIES.map(f => f[2]);   // one dot per colour family
 function colorFamily(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return null;
   const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
