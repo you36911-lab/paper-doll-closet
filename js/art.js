@@ -353,7 +353,7 @@ export const ITEM_CATEGORIES = [
 ];
 // [key, label, category]
 export const ITEM_TYPES = [
-  ['dress', 'Dress', 'clothes'], ['jumpsuit', 'Jumpsuit', 'clothes'], ['playsuit', 'Playsuit', 'clothes'], ['top', 'T-shirt / top', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'],
+  ['dress', 'Dress', 'clothes'], ['playsuit', 'Playsuit', 'clothes'], ['top', 'T-shirt / top', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'],
   ['sweater', 'Sweater / jumper', 'clothes'], ['hoodie', 'Hoodie / sweatshirt', 'clothes'], ['cardigan', 'Cardigan', 'clothes'], ['shrug', 'Shrug / bolero', 'clothes'], ['vest', 'Knit vest', 'clothes'],
   ['blazer', 'Blazer', 'clothes'], ['outer', 'Jacket / coat', 'clothes'], ['cape', 'Cape', 'clothes'],
   ['skirt', 'Skirt / skort', 'clothes'], ['shorts', 'Shorts', 'clothes'], ['trousers', 'Trousers / jeans', 'clothes'],
@@ -378,10 +378,6 @@ export function itemSVG(type, hex = '#BFD5EC') {
       return w(P('M38,12 L44,12 Q50,20 56,12 L62,12 L66,22 L74,28 L66,40 L64,52 Q76,80 86,106 Q50,114 14,106 Q24,80 36,52 L34,40 L26,28 L34,22 Z') +
         `<path d="M35,52 Q50,56 65,52" fill="none" stroke="${s}"/><path d="M44,12 Q50,20 56,12" fill="${l}" stroke="${s}"/>` +
         `<path d="M42,58 Q38,84 30,106 M58,58 Q62,84 70,106" fill="none" stroke="${s}" opacity=".45"/>`);
-    case 'jumpsuit':
-      return w(P('M38,8 L44,8 L44,14 Q50,20 56,14 L56,8 L62,8 L64,20 Q70,24 70,34 L68,52 L72,112 L54,112 L50,62 L46,112 L28,112 L32,52 L30,34 Q30,24 36,20 Z') +
-        `<path d="M31,50 L69,50" stroke="${s}" stroke-width="2.4"/><path d="M50,22 L50,50" stroke="${s}" opacity=".5"/>` +
-        `<circle cx="50" cy="30" r="1.8" fill="${s}"/><circle cx="50" cy="40" r="1.8" fill="${s}"/>`);
     case 'playsuit':
       return w(P('M38,10 L44,10 L44,18 Q50,24 56,18 L56,10 L62,10 L64,24 Q70,28 70,38 L68,58 L78,92 L54,94 L50,74 L46,94 L22,92 L32,58 L30,38 Q30,28 36,24 Z') +
         `<path d="M31,56 L69,56" stroke="${s}" stroke-width="2.4"/><path d="M50,26 L50,56" stroke="${s}" opacity=".5"/>` +
