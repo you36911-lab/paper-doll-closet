@@ -830,6 +830,8 @@ const bookmarkletHref = () => {
 // guess the wishlist type from a product name (English + German shop words)
 const TYPE_GUESSES = [
   ['lingerieset', /(bralette|\bbh\b|\bbra\b).*\bset\b|lingerie.?set|wäsche.?set|dessous.?set|\bset\b.*(bralette|\bbh\b|\bbra\b)/],
+  ['playsuit', /playsuit|romper|kurzer overall|jumpsuit.*(kurz|short)|(kurz|short).*jumpsuit/],
+  ['jumpsuit', /jumpsuit|overall|einteiler/],
   ['dress', /dress|kleid/],
   ['bralette', /bralette|\bbh\b|\bbra\b|bustier/],
   ['briefs', /\bslip\b|briefs?\b|panty|panties|knickers|hipster|tanga|höschen|\bstring\b/],
