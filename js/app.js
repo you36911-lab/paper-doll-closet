@@ -917,6 +917,7 @@ async function wishModal(rec) {
   let saved = false;
   let cur = 0;
   let noColor = !rec.color;
+  let dupOk = false;
   const preview = async () => {
     const gal = $('#w-gallery');
     if (!gal) return;
@@ -981,7 +982,8 @@ async function wishModal(rec) {
         <div class="chips" id="w-seasons">${SEASONS.map(([k, l]) => `<button type="button" class="chip ${seasonsOf(rec).includes(k) ? 'on' : ''}" data-season="${k}" aria-pressed="${seasonsOf(rec).includes(k)}">${l}</button>`).join('')}</div>
         <span class="hint">Pick all that fit — all four = wear it all year.</span></div>
       <div class="field"><label for="w-note">Note</label><textarea id="w-note">${esc(rec.note)}</textarea></div>
-      <p class="error" id="w-err" hidden></p>`,
+      <p class="error" id="w-err" hidden></p>
+      <div class="dup-warn" id="w-dup" hidden></div>`,
     foot: `${isNew ? '<span></span>' : '<button class="btn danger" id="w-del">Delete</button>'}
       <div class="btn-row">${safeUrl(rec.url) ? `<a class="btn ghost" href="${esc(safeUrl(rec.url))}" target="_blank" rel="noopener">${ICON.link} Open shop</a>` : ''}<button class="btn" id="w-save">Save</button></div>`,
   });
@@ -997,6 +999,7 @@ async function wishModal(rec) {
   $$('[data-qs]').forEach(b => b.onclick = () => { $('#w-color').value = b.dataset.qs; noColor = false; fam(); preview(); });
   $('#w-nocolor').onclick = () => { noColor = true; fam(); preview(); };
   $$('[data-season]').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  ['w-name', 'w-brand'].forEach(id => $('#' + id).addEventListener('input', () => { dupOk = false; $('#w-dup').hidden = true; }));
   $('#w-price').addEventListener('blur', e => { e.target.value = formatPrice(e.target.value); });
   preview();
   ['w-type', 'w-color'].forEach(id => $('#' + id).addEventListener('change', preview));
@@ -1033,6 +1036,19 @@ async function wishModal(rec) {
     if (!$('#w-type').value) {
       const er = $('#w-err'); er.textContent = 'Choose a category first.'; er.hidden = false;
       $('#w-type').classList.add('invalid'); $('#w-type').focus(); return;
+    }
+    // same name + brand already on the wishlist? ask once before saving a second copy
+    const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const brandNow = $('#w-brand').value.trim();
+    const twin = !dupOk && (await db.all('wish')).find(w => w.id !== rec.id && norm(w.name) === norm(name) && norm(w.brand) === norm(brandNow));
+    if (twin) {
+      const box = $('#w-dup');
+      box.innerHTML = `<p><strong>Already on your wishlist:</strong> “${esc(twin.name)}”${twin.brand ? ` from ${esc(twin.brand)}` : ''}${twin.price ? `, ${esc(twin.price)}` : ''}. Save another one anyway?</p>
+        <div class="btn-row"><button type="button" class="btn small ghost" id="w-dup-open">Open the saved one</button><button type="button" class="btn small" id="w-dup-yes">Save anyway</button></div>`;
+      box.hidden = false; box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      $('#w-dup-yes').onclick = () => { dupOk = true; $('#w-save').click(); };
+      $('#w-dup-open').onclick = async () => { for (const id of added) await removePhoto(id); saved = true; closeModal(); wishModal(twin); };
+      return;
     }
     addLinks();   // a link typed but not yet added still counts
     for (const id of photosOf(rec)) if (!photos.includes(id)) await dropPhoto(id);

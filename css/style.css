@@ -349,3 +349,5 @@ select.invalid { border-color: #C0566B; box-shadow: 0 0 0 3px rgba(192,86,107,.1
 .qs-none { background: #fff linear-gradient(135deg, transparent 45%, #C0566B 45%, #C0566B 55%, transparent 55%); }
 .qs.on { outline: 2px solid var(--ink); outline-offset: 2px; }
 input[type="color"].is-none { opacity: .35; }
+.dup-warn { background: #FFF4E5; border: 1px solid #F0D3A8; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.dup-warn p { margin: 0 0 8px; font-size: 14px; }
