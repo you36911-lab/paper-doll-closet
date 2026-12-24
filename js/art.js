@@ -353,19 +353,36 @@ export const ITEM_CATEGORIES = [
 ];
 // [key, label, category]
 export const ITEM_TYPES = [
-  ['dress', 'Dress', 'clothes'], ['playsuit', 'Playsuit', 'clothes'], ['coord', 'Set / co-ord', 'clothes'], ['top', 'T-shirt / top', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'],
+  // clothes
+  ['dress', 'Dress', 'clothes'], ['playsuit', 'Playsuit', 'clothes'], ['coord', 'Set / co-ord', 'clothes'],
+  ['top', 'T-shirt / top', 'clothes'], ['camisole', 'Camisole / tank top', 'clothes'], ['bodysuit', 'Bodysuit', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'],
   ['sweater', 'Sweater / jumper', 'clothes'], ['hoodie', 'Hoodie / sweatshirt', 'clothes'], ['cardigan', 'Cardigan', 'clothes'], ['shrug', 'Shrug / bolero', 'clothes'], ['vest', 'Knit vest', 'clothes'],
-  ['blazer', 'Blazer', 'clothes'], ['outer', 'Jacket / coat', 'clothes'], ['cape', 'Cape', 'clothes'],
-  ['skirt', 'Skirt / skort', 'clothes'], ['shorts', 'Shorts', 'clothes'], ['trousers', 'Trousers / jeans', 'clothes'],
-  ['tights', 'Tights', 'legwear'], ['socks', 'Socks', 'legwear'],
+  ['blazer', 'Blazer', 'clothes'], ['outer', 'Jacket', 'clothes'], ['coat', 'Coat', 'clothes'], ['cape', 'Cape', 'clothes'],
+  ['skirt', 'Skirt', 'clothes'], ['skort', 'Skort', 'clothes'], ['shorts', 'Shorts', 'clothes'],
+  ['trousers', 'Trousers', 'clothes'], ['jeans', 'Jeans', 'clothes'], ['leggings', 'Leggings', 'clothes'],
+  ['loungewear', 'Pyjamas / loungewear', 'clothes'], ['sportswear', 'Sportswear', 'clothes'], ['swimwear', 'Swimwear', 'clothes'],
+  // tights & socks
+  ['tights', 'Tights', 'legwear'], ['socks', 'Socks', 'legwear'], ['legwarmers', 'Leg warmers', 'legwear'],
+  // lingerie
   ['bralette', 'Bralette / bra', 'lingerie'], ['lingerieset', 'Lingerie set', 'lingerie'], ['briefs', 'Briefs', 'lingerie'],
-  ['bag', 'Bag', 'bags'],
-  ['shoes', 'Shoes', 'shoes'],
-  ['hat', 'Hat', 'hats'], ['jewelry', 'Jewellery', 'accessories'], ['watch', 'Watch', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
-  ['scarf', 'Scarf', 'accessories'], ['gloves', 'Gloves', 'accessories'],
-  ['beauty', 'Lip / eye / face makeup', 'makeup'], ['skincare', 'Skincare', 'makeup'],
+  // bags
+  ['bag', 'Handbag / top handle', 'bags'], ['shoulderbag', 'Shoulder bag', 'bags'], ['crossbody', 'Crossbody bag', 'bags'], ['tote', 'Tote / shopper', 'bags'],
+  ['clutch', 'Clutch', 'bags'], ['backpack', 'Backpack', 'bags'], ['wallet', 'Wallet / card holder', 'bags'],
+  // shoes
+  ['shoes', 'Loafers', 'shoes'], ['flats', 'Ballet flats', 'shoes'], ['maryjanes', 'Mary Janes', 'shoes'], ['heels', 'Heels / pumps', 'shoes'],
+  ['boots', 'Knee-high boots', 'shoes'], ['ankleboots', 'Ankle boots', 'shoes'], ['sneakers', 'Sneakers', 'shoes'], ['sandals', 'Sandals', 'shoes'], ['slippers', 'Slippers', 'shoes'],
+  // hats
+  ['hat', 'Beret', 'hats'], ['beanie', 'Beanie', 'hats'], ['cap', 'Cap', 'hats'], ['buckethat', 'Bucket hat', 'hats'],
+  // accessories
+  ['earrings', 'Earrings', 'accessories'], ['necklace', 'Necklace', 'accessories'], ['bracelet', 'Bracelet', 'accessories'], ['ring', 'Ring', 'accessories'], ['jewelry', 'Jewellery (other)', 'accessories'],
+  ['watch', 'Watch', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
+  ['scarf', 'Scarf', 'accessories'], ['gloves', 'Gloves', 'accessories'], ['belt', 'Belt', 'accessories'], ['sunglasses', 'Sunglasses', 'accessories'], ['bagcharm', 'Bag charm / keyring', 'accessories'],
+  // beauty
+  ['lipmakeup', 'Lip makeup', 'makeup'], ['eyemakeup', 'Eye makeup', 'makeup'], ['facemakeup', 'Face makeup (base, blush)', 'makeup'], ['beauty', 'Makeup (other)', 'makeup'],
+  ['tools', 'Brushes & tools', 'makeup'], ['skincare', 'Skincare', 'makeup'],
   ['perfume', 'Perfume', 'makeup'], ['bodymist', 'Body mist / spray', 'makeup'], ['bodycare', 'Body care (lotion, wash…)', 'makeup'], ['haircare', 'Hair care', 'makeup'],
-  ['nails', 'Nail polish', 'nails'],
+  // nails
+  ['nails', 'Nail polish', 'nails'], ['nailcare', 'Press-ons / nail care', 'nails'],
 ];
 // always shown A–Z: categories by name, and types by name inside each category
 const byLabel = (x, y) => x[1].localeCompare(y[1], 'en', { sensitivity: 'base' });
@@ -378,6 +395,132 @@ export function itemSVG(type, hex = '#BFD5EC') {
   const w = inner => `<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
   const P = d => `<path d="${d}" fill="${c}" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>`;
   switch (type) {
+    case 'jeans':
+      return w(P('M30,10 L70,10 L76,112 L56,112 L50,40 L44,112 L24,112 Z') +
+        `<path d="M30,18 L70,18" stroke="${s}"/><path d="M50,18 L50,40" stroke="${s}"/>` +
+        `<path d="M34,24 Q38,30 44,26 M66,24 Q62,30 56,26" fill="none" stroke="#E0B25C" stroke-width="1.2"/>` +
+        `<path d="M28,40 L27,108 M72,40 L73,108" stroke="#E0B25C" stroke-width="1" stroke-dasharray="2 2"/>`);
+    case 'leggings':
+      return w(P('M34,10 L66,10 L64,112 L54,112 L50,40 L46,112 L36,112 Z') + `<path d="M34,16 L66,16" stroke="${s}" stroke-width="2"/>`);
+    case 'coat':
+      return w(P('M30,12 L42,8 L50,30 L58,8 L70,12 L84,40 L88,104 L76,104 L74,60 L74,114 L26,114 L26,60 L24,104 L12,104 L16,40 Z') +
+        `<path d="M42,8 L50,30 L40,26 Z M58,8 L50,30 L60,26 Z" fill="${l}" stroke="${s}"/><path d="M50,30 L50,114" stroke="${s}"/>` +
+        `<circle cx="44" cy="44" r="2" fill="${s}"/><circle cx="56" cy="44" r="2" fill="${s}"/><circle cx="44" cy="62" r="2" fill="${s}"/><circle cx="56" cy="62" r="2" fill="${s}"/>` +
+        `<path d="M30,66 L74,66" stroke="${s}" opacity=".5"/>`);
+    case 'camisole':
+      return w(`<path d="M40,10 L42,30 M60,10 L58,30" stroke="${s}" stroke-width="1.6"/>` +
+        P('M36,30 Q50,40 64,30 L70,100 L30,100 Z') + `<path d="M36,30 Q50,40 64,30" fill="none" stroke="${l}" stroke-width="3"/>`);
+    case 'bodysuit':
+      return w(P('M34,12 L42,10 Q50,18 58,10 L66,12 L80,28 L72,36 L68,32 L68,74 Q60,92 54,96 L46,96 Q40,92 32,74 L32,32 L28,36 L20,28 Z') +
+        `<path d="M42,10 Q50,18 58,10" fill="none" stroke="${s}" stroke-width="2"/>`);
+    case 'loungewear':
+      return w(P('M34,8 L44,6 Q50,12 56,6 L66,8 L82,26 L74,34 L68,28 L68,52 L32,52 L32,28 L26,34 L18,26 Z') +
+        P('M32,58 L68,58 L72,112 L54,112 L50,74 L46,112 L28,112 Z') +
+        `<circle cx="42" cy="26" r="2" fill="${l}"/><circle cx="58" cy="40" r="2" fill="${l}"/><circle cx="40" cy="84" r="2" fill="${l}"/><circle cx="60" cy="98" r="2" fill="${l}"/>` +
+        `<path d="M32,64 L68,64" stroke="${s}"/>`);
+    case 'sportswear':
+      return w(`<path d="M40,10 Q50,30 60,10" fill="none" stroke="${s}" stroke-width="1.6"/>` + P('M36,14 Q50,34 64,14 L68,52 L32,52 Z') +
+        P('M34,60 L66,60 L64,112 L54,112 L50,76 L46,112 L36,112 Z') + `<path d="M36,62 L35,110 M64,62 L65,110" stroke="${l}" stroke-width="2"/>`);
+    case 'swimwear':
+      return w(P('M36,14 L42,14 Q50,40 58,14 L64,14 L66,56 Q60,82 54,88 L46,88 Q40,82 34,56 Z') +
+        `<path d="M42,14 Q50,40 58,14" fill="none" stroke="${s}" stroke-width="1.6"/><path d="M36,50 Q50,46 64,50" fill="none" stroke="${l}" stroke-width="2.4"/>`);
+    case 'skort':
+      return w(P('M30,26 L70,26 L84,92 Q50,98 16,92 Z') + `<path d="M30,34 L70,34" stroke="${s}"/>` +
+        `<path d="M40,34 L34,94 M50,34 L50,96 M60,34 L66,94" stroke="${s}" opacity=".35"/>` +
+        `<path d="M44,96 L44,104 L56,104 L56,96" fill="none" stroke="${s}" stroke-dasharray="2 2"/>`);
+    case 'legwarmers':
+      return w(P('M26,20 L46,20 L44,100 L28,100 Z') + P('M54,20 L74,20 L72,100 L56,100 Z') +
+        [30, 44, 58, 72, 86].map(y => `<path d="M27,${y} L45,${y} M55,${y} L73,${y}" stroke="${s}" opacity=".45"/>`).join(''));
+    case 'shoulderbag':
+      return w(`<path d="M30,56 Q30,18 50,18 Q70,18 70,56" fill="none" stroke="${s}" stroke-width="3"/>` +
+        P('M20,56 Q20,50 26,50 L74,50 Q80,50 80,56 L78,96 Q78,102 72,102 L28,102 Q22,102 22,96 Z') + `<path d="M22,66 L78,66" stroke="${s}" opacity=".5"/>`);
+    case 'crossbody':
+      return w(`<path d="M16,10 L60,60" stroke="${s}" stroke-width="2.4"/><path d="M84,10 L66,60" stroke="${s}" stroke-width="2.4" opacity=".4"/>` +
+        P('M28,58 L72,58 Q78,58 78,64 L76,96 Q76,100 72,100 L28,100 Q24,100 24,96 L22,64 Q22,58 28,58 Z') +
+        `<path d="M22,64 Q50,82 78,64" fill="${l}" stroke="${s}"/><circle cx="50" cy="74" r="2.4" fill="${s}"/>`);
+    case 'tote':
+      return w(`<path d="M34,44 L34,22 Q34,14 42,14 Q50,14 50,22 L50,44 M50,44 L50,22 Q50,14 58,14 Q66,14 66,22 L66,44" fill="none" stroke="${s}" stroke-width="2.6"/>` +
+        P('M16,42 L84,42 L78,108 L22,108 Z'));
+    case 'clutch':
+      return w(P('M14,44 L86,44 L86,86 Q86,90 82,90 L18,90 Q14,90 14,86 Z') + `<path d="M14,44 L50,70 L86,44" fill="${l}" stroke="${s}"/><circle cx="50" cy="70" r="3" fill="#D9C79F" stroke="${s}"/>`);
+    case 'backpack':
+      return w(`<path d="M38,22 Q38,10 50,10 Q62,10 62,22" fill="none" stroke="${s}" stroke-width="3"/>` +
+        P('M24,32 Q24,22 34,22 L66,22 Q76,22 76,32 L76,104 Q76,110 70,110 L30,110 Q24,110 24,104 Z') +
+        P('M32,64 L68,64 L68,98 L32,98 Z') + `<path d="M24,40 Q50,50 76,40" fill="none" stroke="${s}"/>`);
+    case 'wallet':
+      return w(P('M18,40 L82,40 Q86,40 86,44 L86,86 Q86,90 82,90 L18,90 Q14,90 14,86 L14,44 Q14,40 18,40 Z') +
+        `<path d="M14,52 L86,52" stroke="${s}"/><path d="M60,58 L86,58 L86,74 L60,74 Q54,74 54,66 Q54,58 60,58 Z" fill="${l}" stroke="${s}"/><circle cx="64" cy="66" r="2.4" fill="${s}"/>`);
+    case 'flats':
+      return w(P('M12,74 Q12,62 26,62 L70,62 Q88,62 90,76 Q90,86 78,86 L22,86 Q12,86 12,74 Z') +
+        `<path d="M40,62 Q56,74 70,62" fill="${l}" stroke="${s}"/><path d="M50,66 L46,62 M50,66 L54,62" stroke="${s}"/>`);
+    case 'maryjanes':
+      return w(P('M12,74 Q12,60 26,60 L70,60 Q88,60 90,76 Q90,86 78,86 L22,86 Q12,86 12,74 Z') +
+        `<path d="M38,60 Q54,72 70,60" fill="${l}" stroke="${s}"/><path d="M36,62 L50,50 L58,52" fill="none" stroke="${s}" stroke-width="3"/><circle cx="56" cy="52" r="2.2" fill="#D9C79F" stroke="${s}"/>` +
+        `<rect x="20" y="86" width="12" height="6" fill="${s}"/>`);
+    case 'heels':
+      return w(P('M12,72 Q14,62 26,62 L46,64 Q66,48 84,40 L88,42 L86,58 L80,90 L76,90 L74,64 Q62,76 52,84 L18,84 Q12,82 12,72 Z') +
+        `<path d="M26,62 Q40,72 50,66" fill="none" stroke="${s}" opacity=".5"/>`);
+    case 'boots':
+      return w(P('M40,6 L70,6 L72,74 Q74,84 84,88 Q92,92 90,102 L88,106 L20,106 Q16,106 16,100 Q16,90 30,86 Q38,82 40,70 Z') +
+        `<path d="M40,12 L70,12" stroke="${s}"/><path d="M66,16 L66,70" stroke="${s}" stroke-dasharray="2 2"/><rect x="18" y="104" width="14" height="6" fill="${s}"/>`);
+    case 'ankleboots':
+      return w(P('M36,40 L68,40 L70,76 Q72,84 82,88 Q92,92 90,102 L88,106 L20,106 Q16,106 16,100 Q16,90 30,86 Q36,82 36,72 Z') +
+        `<path d="M36,46 L68,46" stroke="${s}"/><path d="M66,50 L66,78" stroke="${s}" stroke-dasharray="2 2"/><rect x="62" y="104" width="12" height="8" fill="${s}"/>`);
+    case 'sneakers':
+      return w(P('M10,84 Q10,66 24,62 L42,58 Q50,50 58,56 L74,66 Q90,70 90,82 L90,92 L10,92 Z') +
+        `<path d="M10,86 L90,86" stroke="${s}"/><rect x="10" y="86" width="80" height="8" rx="3" fill="#fff" stroke="${s}"/>` +
+        `<path d="M44,62 L52,70 M48,58 L56,66 M52,56 L60,64" stroke="${l}" stroke-width="2"/>`);
+    case 'sandals':
+      return w(`<path d="M12,86 L88,86 Q92,86 90,92 L88,96 L14,96 Q10,96 10,92 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/>` +
+        `<path d="M30,86 Q40,62 56,62 Q68,62 70,86" fill="none" stroke="${s}" stroke-width="4"/><path d="M58,86 Q70,70 82,86" fill="none" stroke="${s}" stroke-width="3"/>`);
+    case 'slippers':
+      return w(P('M12,80 Q12,66 30,66 L72,66 Q90,66 90,80 Q90,90 78,90 L24,90 Q12,90 12,80 Z') +
+        `<path d="M48,66 Q48,52 66,52 Q86,54 88,74" fill="${l}" stroke="${s}" stroke-width="1.4"/>`);
+    case 'beanie':
+      return w(P('M16,74 Q16,30 50,30 Q84,30 84,74 Z') + P('M12,72 L88,72 L88,90 L12,90 Z') +
+        `<circle cx="50" cy="24" r="9" fill="${l}" stroke="${s}"/>` + [22, 34, 46, 58, 70, 82].map(x => `<path d="M${x},74 L${x},88" stroke="${s}" opacity=".45"/>`).join(''));
+    case 'cap':
+      return w(P('M20,72 Q20,36 52,36 Q80,36 80,72 Z') + P('M60,66 Q84,62 96,74 L64,76 Z') + `<circle cx="50" cy="36" r="3" fill="${s}"/><path d="M50,38 L50,72" stroke="${s}" opacity=".4"/>`);
+    case 'buckethat':
+      return w(P('M30,40 Q30,30 50,30 Q70,30 70,40 L74,70 L26,70 Z') + P('M10,78 Q20,66 26,66 L74,66 Q80,66 90,78 Q50,86 10,78 Z'));
+    case 'earrings':
+      return w(`<path d="M34,28 L34,40 M66,28 L66,40" stroke="#C9A961" stroke-width="2"/><circle cx="34" cy="24" r="4" fill="none" stroke="#C9A961" stroke-width="2"/><circle cx="66" cy="24" r="4" fill="none" stroke="#C9A961" stroke-width="2"/>` +
+        `<path d="M34,40 Q22,56 34,72 Q46,56 34,40 Z M66,40 Q54,56 66,72 Q78,56 66,40 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/>`);
+    case 'necklace':
+      return w(`<path d="M18,14 Q20,64 50,72 Q80,64 82,14" fill="none" stroke="#C9A961" stroke-width="2"/>` +
+        `<path d="M50,72 L42,84 L50,100 L58,84 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/>`);
+    case 'bracelet':
+      return w(`<ellipse cx="50" cy="64" rx="34" ry="22" fill="none" stroke="#C9A961" stroke-width="3"/>` +
+        [0, 1, 2, 3, 4].map(i => `<circle cx="${26 + i * 12}" cy="${82 + (i === 0 || i === 4 ? -6 : 0)}" r="4" fill="${c}" stroke="${s}"/>`).join(''));
+    case 'ring':
+      return w(`<ellipse cx="50" cy="76" rx="24" ry="22" fill="none" stroke="#C9A961" stroke-width="5"/>` +
+        `<path d="M40,52 L50,38 L60,52 L50,58 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/>`);
+    case 'belt':
+      return w(`<path d="M6,58 L94,58 L94,72 L6,72 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/>` +
+        `<rect x="34" y="52" width="22" height="26" rx="3" fill="none" stroke="#C9A961" stroke-width="3"/><path d="M45,58 L45,72" stroke="#C9A961" stroke-width="2"/>` +
+        [66, 74, 82].map(x => `<circle cx="${x}" cy="65" r="1.6" fill="${s}"/>`).join(''));
+    case 'sunglasses':
+      return w(`<path d="M8,48 L92,48" stroke="${s}" stroke-width="2.4"/>` +
+        `<path d="M14,48 L44,48 Q46,72 30,74 Q14,74 14,56 Z M56,48 L86,48 L86,56 Q86,74 70,74 Q54,72 56,48 Z" fill="${c}" stroke="${s}" stroke-width="1.6"/>` +
+        `<path d="M44,50 Q50,44 56,50" fill="none" stroke="${s}" stroke-width="2"/><path d="M20,54 L26,54 M62,54 L68,54" stroke="#fff" stroke-width="2" opacity=".6"/>`);
+    case 'bagcharm':
+      return w(`<circle cx="50" cy="20" r="9" fill="none" stroke="#C9A961" stroke-width="3"/><path d="M50,29 L50,44" stroke="#C9A961" stroke-width="2" stroke-dasharray="3 2"/>` +
+        `<path d="M50,58 Q38,44 30,52 Q22,60 30,70 L50,90 L70,70 Q78,60 70,52 Q62,44 50,58 Z" fill="${c}" stroke="${s}" stroke-width="1.4"/>`);
+    case 'lipmakeup':
+      return w(`<rect x="38" y="62" width="24" height="46" rx="3" fill="#E5DED3" stroke="#B9B1A5"/><rect x="40" y="52" width="20" height="12" rx="2" fill="#C9A961"/>` +
+        `<path d="M42,52 L42,26 Q42,18 58,14 L58,52 Z" fill="${c}" stroke="${s}" stroke-width="1.2"/>`);
+    case 'eyemakeup':
+      return w(`<rect x="10" y="34" width="80" height="52" rx="6" fill="#2F2B2B"/>` +
+        [0, 1, 2, 3].map(i => `<rect x="${17 + i * 18}" y="42" width="14" height="14" rx="3" fill="${i % 2 ? l : c}"/><rect x="${17 + i * 18}" y="62" width="14" height="14" rx="3" fill="${i % 2 ? c : s}"/>`).join(''));
+    case 'facemakeup':
+      return w(`<ellipse cx="50" cy="66" rx="38" ry="28" fill="#E5DED3" stroke="#B9B1A5"/><ellipse cx="50" cy="62" rx="30" ry="20" fill="${c}" stroke="${s}"/>` +
+        `<path d="M32,58 Q42,52 52,58 M48,66 Q58,60 68,66" fill="none" stroke="#fff" stroke-width="1.6" opacity=".5"/>`);
+    case 'tools':
+      return w(`<path d="M30,108 L36,46 L44,46 L44,108 Z" fill="#E5DED3" stroke="#B9B1A5"/><rect x="34" y="38" width="12" height="10" fill="#C9A961"/><path d="M34,38 Q32,16 40,8 Q48,16 46,38 Z" fill="${c}" stroke="${s}"/>` +
+        `<path d="M60,108 L62,56 L70,56 L70,108 Z" fill="#E5DED3" stroke="#B9B1A5"/><rect x="60" y="48" width="12" height="9" fill="#C9A961"/><path d="M60,48 Q58,30 66,24 Q74,30 72,48 Z" fill="${l}" stroke="${s}"/>`);
+    case 'nailcare':
+      return w([0, 1, 2, 3, 4].map(i => `<path d="M${16 + i * 15},${70 - (i === 2 ? 10 : i % 2 ? 6 : 0)} q0,-22 6,-22 q6,0 6,22 q0,10 -6,10 q-6,0 -6,-10 Z" fill="${c}" stroke="${s}" stroke-width="1.2"/>`).join('') +
+        `<rect x="12" y="86" width="76" height="16" rx="4" fill="#E5DED3" stroke="#B9B1A5"/>`);
     case 'dress':
       return w(P('M38,12 L44,12 Q50,20 56,12 L62,12 L66,22 L74,28 L66,40 L64,52 Q76,80 86,106 Q50,114 14,106 Q24,80 36,52 L34,40 L26,28 L34,22 Z') +
         `<path d="M35,52 Q50,56 65,52" fill="none" stroke="${s}"/><path d="M44,12 Q50,20 56,12" fill="${l}" stroke="${s}"/>` +
