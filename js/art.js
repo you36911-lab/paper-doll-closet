@@ -353,7 +353,7 @@ export const ITEM_CATEGORIES = [
 ];
 // [key, label, category]
 export const ITEM_TYPES = [
-  ['dress', 'Dress', 'clothes'], ['playsuit', 'Playsuit', 'clothes'], ['top', 'T-shirt / top', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'],
+  ['dress', 'Dress', 'clothes'], ['playsuit', 'Playsuit', 'clothes'], ['coord', 'Set / co-ord', 'clothes'], ['top', 'T-shirt / top', 'clothes'], ['blouse', 'Shirt / blouse', 'clothes'],
   ['sweater', 'Sweater / jumper', 'clothes'], ['hoodie', 'Hoodie / sweatshirt', 'clothes'], ['cardigan', 'Cardigan', 'clothes'], ['shrug', 'Shrug / bolero', 'clothes'], ['vest', 'Knit vest', 'clothes'],
   ['blazer', 'Blazer', 'clothes'], ['outer', 'Jacket / coat', 'clothes'], ['cape', 'Cape', 'clothes'],
   ['skirt', 'Skirt / skort', 'clothes'], ['shorts', 'Shorts', 'clothes'], ['trousers', 'Trousers / jeans', 'clothes'],
@@ -382,6 +382,11 @@ export function itemSVG(type, hex = '#BFD5EC') {
       return w(P('M38,10 L44,10 L44,18 Q50,24 56,18 L56,10 L62,10 L64,24 Q70,28 70,38 L68,58 L78,92 L54,94 L50,74 L46,94 L22,92 L32,58 L30,38 Q30,28 36,24 Z') +
         `<path d="M31,56 L69,56" stroke="${s}" stroke-width="2.4"/><path d="M50,26 L50,56" stroke="${s}" opacity=".5"/>` +
         `<path d="M44,18 Q50,24 56,18" fill="${l}" stroke="${s}"/><circle cx="50" cy="34" r="1.8" fill="${s}"/><circle cx="50" cy="44" r="1.8" fill="${s}"/>`);
+    case 'coord':
+      return w(P('M34,8 L44,6 Q50,12 56,6 L66,8 L80,20 L74,30 L68,26 L68,50 L32,50 L32,26 L26,30 L20,20 Z') +
+        `<path d="M44,6 Q50,12 56,6" fill="none" stroke="${s}" stroke-width="2"/>` +
+        P('M32,60 L68,60 L78,108 Q50,114 22,108 Z') + `<path d="M32,66 L68,66" stroke="${s}"/>` +
+        `<path d="M42,66 L38,108 M50,66 L50,111 M58,66 L62,108" stroke="${s}" opacity=".35"/>`);
     case 'top':
       return w(P('M32,18 L42,14 Q50,22 58,14 L68,18 L86,34 L78,46 L70,40 L70,100 L30,100 L30,40 L22,46 L14,34 Z') +
         `<path d="M42,14 Q50,22 58,14" fill="none" stroke="${s}" stroke-width="2.2"/>`);
