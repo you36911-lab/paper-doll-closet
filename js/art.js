@@ -367,6 +367,10 @@ export const ITEM_TYPES = [
   ['perfume', 'Perfume', 'makeup'], ['bodymist', 'Body mist / spray', 'makeup'], ['bodycare', 'Body care (lotion, wash…)', 'makeup'], ['haircare', 'Hair care', 'makeup'],
   ['nails', 'Nail polish', 'nails'],
 ];
+// always shown A–Z: categories by name, and types by name inside each category
+const byLabel = (x, y) => x[1].localeCompare(y[1], 'en', { sensitivity: 'base' });
+ITEM_CATEGORIES.sort(byLabel);
+ITEM_TYPES.sort(byLabel);
 export const categoryOf = type => (ITEM_TYPES.find(t => t[0] === type) || [, , 'accessories'])[2];
 
 export function itemSVG(type, hex = '#BFD5EC') {
