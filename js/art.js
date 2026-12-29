@@ -40,7 +40,7 @@ export const SLOTS = [
   { key: 'legs', label: 'Legwear', options: [['sheer', 'Sheer tights'], ['opaque', 'Opaque tights'], ['socks', 'Knee socks'], ['none', 'Bare legs']] },
   { key: 'shoes', label: 'Shoes', options: [['loafers', 'Loafers'], ['maryjanes', 'Mary Janes'], ['boots', 'Long boots']] },
   { key: 'bag', label: 'Bag', options: [['none', 'None'], ['tophandle', 'Top-handle bag'], ['shoulder', 'Shoulder bag']] },
-  { key: 'hat', label: 'Hat', options: [['none', 'None'], ['beret', 'Beret'], ['bucket', 'Fluffy bucket hat']] },
+  { key: 'hat', label: 'Hat', options: [['none', 'None'], ['beret', 'Beret'], ['bucket', 'Fluffy bucket hat'], ['balaclava', 'Balaclava']] },
   { key: 'extra', label: 'Extras', options: [['none', 'None'], ['ribbon', 'Hair ribbon'], ['scarf', 'Scarf'], ['gloves', 'Gloves']] },
 ];
 
@@ -207,6 +207,18 @@ function drawHat(piece) {
   return out;
 }
 
+// Knitted hood around the face, down over the neck. Drawn in head space (0, 0 = middle of the head).
+function drawBalaclava(piece) {
+  const { c, s, l } = garment(piece);
+  const hood = 'M0,-57 C32,-57 52,-36 52,-4 C52,18 45,32 36,42 C35,50 38,56 42,62 Q0,76 -42,62 C-38,56 -35,50 -36,42 C-45,32 -52,18 -52,-4 C-52,-36 -32,-57 0,-57 Z';
+  const face = 'M0,-24 C-20,-24 -32,-10 -32,8 C-32,27 -18,40 0,40 C18,40 32,27 32,8 C32,-10 20,-24 0,-24 Z';
+  return `<path d="${hood} ${face}" fill="${c}" fill-rule="evenodd" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>` +
+    `<path d="M0,-56 L0,-31 M-15,-54 Q-13,-42 -11,-29 M15,-54 Q13,-42 11,-29 M-30,-46 Q-26,-36 -22,-24 M30,-46 Q26,-36 22,-24 M-43,-31 Q-37,-24 -31,-15 M43,-31 Q37,-24 31,-15" fill="none" stroke="${s}" stroke-width="1" stroke-linecap="round" opacity=".4"/>` +
+    `<path d="M-24,48 L-27,64 M-12,50 L-13,67 M0,51 L0,68 M12,50 L13,67 M24,48 L27,64" fill="none" stroke="${s}" stroke-width="1" stroke-linecap="round" opacity=".45"/>` +
+    `<ellipse cx="0" cy="8" rx="34.5" ry="34.5" fill="none" stroke="${s}" stroke-width="6.4"/><ellipse cx="0" cy="8" rx="34.5" ry="34.5" fill="none" stroke="${c}" stroke-width="4.4"/>` +
+    `<ellipse cx="0" cy="8" rx="34.5" ry="34.5" fill="none" stroke="${l}" stroke-width="3" stroke-dasharray="1 3.2" opacity=".6"/>`;
+}
+
 function drawScarf(piece) {
   const { c, s } = garment(piece);
   return p('M95,99 Q110,112 125,99 L128,110 Q110,124 92,110 Z', c, s) + p('M112,112 L119,154 L108,154 L106,114 Z', c, s) +
@@ -307,7 +319,8 @@ export function dollSVG(outfit = DEFAULT_OUTFIT, face = {}, opts = {}) {
   parts.push(`<g transform="${HEAD}">${headInner({ eye, blush, lip, brow: face.brow })}</g>`);
 
   const hatT = o.hat && o.hat.type === 'bucket' ? 'translate(110 88) scale(1.62 1.32) translate(-110 -54)' : HAT;
-  parts.push(`<g transform="${hatT}">${drawHat(o.hat)}</g>`);
+  if (o.hat && o.hat.type === 'balaclava') parts.push(`<g transform="${HEAD}">${drawBalaclava(o.hat)}</g>`);
+  else parts.push(`<g transform="${hatT}">${drawHat(o.hat)}</g>`);
   if (extra.type === 'ribbon') parts.push(`<g transform="${HAT}">${drawRibbon(extra)}</g>`);
 
   const label = opts.label || 'Paper doll outfit preview';
@@ -372,7 +385,7 @@ export const ITEM_TYPES = [
   ['shoes', 'Loafers', 'shoes'], ['flats', 'Ballet flats', 'shoes'], ['maryjanes', 'Mary Janes', 'shoes'], ['heels', 'Heels / pumps', 'shoes'],
   ['boots', 'Knee-high boots', 'shoes'], ['ankleboots', 'Ankle boots', 'shoes'], ['sneakers', 'Sneakers', 'shoes'], ['sandals', 'Sandals', 'shoes'], ['slippers', 'Slippers', 'shoes'],
   // hats
-  ['hat', 'Beret', 'hats'], ['beanie', 'Beanie', 'hats'], ['cap', 'Cap', 'hats'], ['buckethat', 'Bucket hat', 'hats'],
+  ['hat', 'Beret', 'hats'], ['beanie', 'Beanie', 'hats'], ['cap', 'Cap', 'hats'], ['buckethat', 'Bucket hat', 'hats'], ['balaclava', 'Balaclava', 'hats'],
   // accessories
   ['earrings', 'Earrings', 'accessories'], ['necklace', 'Necklace', 'accessories'], ['bracelet', 'Bracelet', 'accessories'], ['ring', 'Ring', 'accessories'], ['jewelry', 'Jewellery (other)', 'accessories'],
   ['watch', 'Watch', 'accessories'], ['hairacc', 'Hair accessory', 'accessories'], ['accessory', 'Ribbon / bow', 'accessories'],
@@ -481,6 +494,10 @@ export function itemSVG(type, hex = '#BFD5EC') {
         `<circle cx="50" cy="24" r="9" fill="${l}" stroke="${s}"/>` + [22, 34, 46, 58, 70, 82].map(x => `<path d="M${x},74 L${x},88" stroke="${s}" opacity=".45"/>`).join(''));
     case 'cap':
       return w(P('M20,72 Q20,36 52,36 Q80,36 80,72 Z') + P('M60,66 Q84,62 96,74 L64,76 Z') + `<circle cx="50" cy="36" r="3" fill="${s}"/><path d="M50,38 L50,72" stroke="${s}" opacity=".4"/>`);
+    case 'balaclava':
+      return w(`<path d="M50,12 C76,12 88,32 88,54 C88,72 80,82 76,88 C75,96 80,102 84,108 Q50,118 16,108 C20,102 25,96 24,88 C20,82 12,72 12,54 C12,32 24,12 50,12 Z M50,34 C36,34 28,44 28,56 C28,70 38,79 50,79 C62,79 72,70 72,56 C72,44 64,34 50,34 Z" fill="${c}" fill-rule="evenodd" stroke="${s}" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<path d="M50,28 C33,28 22,41 22,56 C22,73 34,85 50,85 C66,85 78,73 78,56 C78,41 67,28 50,28 Z" fill="none" stroke="${s}" opacity=".6"/>` +
+        [30, 40, 50, 60, 70].map(x => `<path d="M${x},92 L${50 + (x - 50) * 1.15},110" stroke="${s}" opacity=".45"/>`).join(''));
     case 'buckethat':
       return w(P('M30,40 Q30,30 50,30 Q70,30 70,40 L74,70 L26,70 Z') + P('M10,78 Q20,66 26,66 L74,66 Q80,66 90,78 Q50,86 10,78 Z'));
     case 'earrings':

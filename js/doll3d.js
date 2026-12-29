@@ -225,6 +225,25 @@ function buildDoll(outfit, face) {
     g.add(mesh(new THREE.SphereGeometry(0.45, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), hm, [0, HEAD_Y + 0.13, -0.01], [0.06, 0, 0], [1, 0.92, 1]));
     g.add(mesh(new THREE.CylinderGeometry(0.45, 0.52, 0.11, 40, 1, true), hm, [0, HEAD_Y + 0.09, 0.0], [0.06, 0, 0]));
   }
+  if (o.hat && o.hat.type === 'balaclava') {
+    const hm = mat(o.hat.color, { roughness: 1, side: THREE.DoubleSide });
+    const R = 0.49, open = 0.93, face = 0.312; // hood radius, where the round part ends (angle from the front), face opening
+    const er = R * Math.sin(open), ez = R * Math.cos(open);
+    const hood = new THREE.Group();
+    hood.add(mesh(new THREE.SphereGeometry(R, 56, 36, 0, Math.PI * 2, open, Math.PI - open), hm, [0, 0, 0], [Math.PI / 2, 0, 0]));
+    // the front curves in to hug the face
+    const front = lathe([[er, ez], [er - 0.03, ez + 0.022], [face + 0.02, ez + 0.022], [face, ez + 0.005], [face - 0.004, ez - 0.09]], hm, 56);
+    front.rotation.x = Math.PI / 2; front.castShadow = true;
+    hood.add(front);
+    hood.add(mesh(new THREE.TorusGeometry(face + 0.012, 0.02, 12, 56), mat(darker(o.hat.color, 0.1), { roughness: 1 }), [0, 0, ez + 0.016]));
+    hood.position.set(0, HEAD_Y, -0.01);
+    hood.scale.set(1, 1.07, 1);
+    hood.rotation.x = 0.06;
+    g.add(hood);
+    const neck = lathe([[0.35, HEAD_Y - 0.375], [0.28, HEAD_Y - 0.405], [0.25, HEAD_Y - 0.435], [0.27, HEAD_Y - 0.47], [0.31, HEAD_Y - 0.52]], hm);
+    neck.scale.z = 0.92; neck.castShadow = true;
+    g.add(neck);
+  }
   if (extra.type === 'ribbon') {
     const rm = mat(extra.color, { roughness: 0.45 });
     const rib = new THREE.Group();

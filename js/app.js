@@ -829,6 +829,7 @@ const bookmarkletHref = () => {
 
 // guess the wishlist type from a product name (English + German shop words)
 const TYPE_GUESSES = [
+  ['balaclava', /balaclava|balaklava|sturmhaube|ski.?mas[kq]|kapuzenschal|schalmütze|hooded scarf|바라클라바/],
   ['lingerieset', /(bralette|\bbh\b|\bbra\b).*\bset\b|lingerie.?set|wäsche.?set|dessous.?set|\bset\b.*(bralette|\bbh\b|\bbra\b)/],
   ['perfume', /parfum|perfume|eau de|fragrance|duft/],
   ['bodymist', /body.?mist|body.?spray|körperspray/],
