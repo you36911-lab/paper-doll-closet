@@ -60,6 +60,7 @@ const LINGERIE_BRANDS = [
 const GANNI = ['Ganni', 'https://www.ganni.com/de/', '€€€', ['Knitwear', 'Outerwear'], 'Danish brand – cute collars, cardigans and pretty details. Pick the calmer pieces, some prints are loud'];
 const COS = ['COS', 'https://www.cos.com', '€€', ['Basics', 'Knitwear', 'Outerwear'], 'Clean, minimal shapes – good wool knits, shirts and coats for work. Calm colours, easy to combine'];
 const ADD_LINGERIE_TAG = ['& other stories', 'uniqlo', 'h&m'];
+const GINA = ['Gina Tricot', 'https://www.ginatricot.com/de', '€€', ['Trend', 'Trousers', 'Petite'], 'Swedish brand – trendy pieces, basics and jeans. Has a petite line'];
 const brandRec = ([name, url, tier, tags, goodFor]) => ({ kind: 'brand', name, url, tier, tags, goodFor, products: [], mySize: '', fitNote: '' });
 
 // Things added after the first version, so people who already have data get them too.
@@ -117,6 +118,10 @@ export const MIGRATIONS = [
   { id: 'add-cos-dec26', run: async (db) => {
     const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
     if (!have.has('cos')) await db.put(brandRec(COS));
+  } },
+  { id: 'add-gina-tricot-dec26', run: async (db) => {
+    const have = new Set((await db.all('brand')).map(b => b.name.toLowerCase()));
+    if (!have.has('gina tricot')) await db.put(brandRec(GINA));
   } },
 ];
 
@@ -209,6 +214,7 @@ export function seedRecords() {
   LINGERIE_BRANDS.forEach(b => out.push(rec('brand', brandRec(b))));
   out.push(rec('brand', brandRec(GANNI)));
   out.push(rec('brand', brandRec(COS)));
+  out.push(rec('brand', brandRec(GINA)));
   out.filter(r => r.kind === 'brand' && ADD_LINGERIE_TAG.includes(r.name.toLowerCase())).forEach(r => { r.tags = [...r.tags, 'Lingerie']; });
 
   // Wishlist
