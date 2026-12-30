@@ -1041,7 +1041,9 @@ async function wishModal(rec) {
   $$('[data-qs]').forEach(b => b.onclick = () => { $('#w-color').value = b.dataset.qs; noColor = false; fam(); preview(); });
   $('#w-nocolor').onclick = () => { noColor = true; fam(); preview(); };
   $$('[data-season]').forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  ['w-name', 'w-brand'].forEach(id => $('#' + id).addEventListener('input', () => { dupOk = false; $('#w-dup').hidden = true; }));
+  const resetDup = () => { dupOk = false; $('#w-dup').hidden = true; };   // changed a detail: check again on the next save
+  ['w-type', 'w-brand', 'w-price', 'w-color'].forEach(id => $('#' + id).addEventListener('input', resetDup));
+  $$('.quick-swatches .qs').forEach(b => b.addEventListener('click', resetDup));
   $('#w-price').addEventListener('blur', e => { e.target.value = formatPrice(e.target.value); });
   preview();
   ['w-type', 'w-color'].forEach(id => $('#' + id).addEventListener('change', preview));
@@ -1079,10 +1081,12 @@ async function wishModal(rec) {
       const er = $('#w-err'); er.textContent = 'Choose a category first.'; er.hidden = false;
       $('#w-type').classList.add('invalid'); $('#w-type').focus(); return;
     }
-    // same name + brand already on the wishlist? ask once before saving a second copy
+    // same category, brand, price and colour already on the wishlist? ask once before saving a second copy (the name doesn't count)
     const norm = x => (x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const brandNow = $('#w-brand').value.trim();
-    const twin = !dupOk && (await db.all('wish')).find(w => w.id !== rec.id && norm(w.name) === norm(name) && norm(w.brand) === norm(brandNow));
+    const typeNow = $('#w-type').value, priceNow = formatPrice($('#w-price').value), colorNow = noColor ? '' : $('#w-color').value.toLowerCase();
+    const twin = !dupOk && (await db.all('wish')).find(w => w.id !== rec.id && w.type === typeNow && norm(w.brand) === norm(brandNow)
+      && formatPrice(w.price || '') === priceNow && (w.color || '').toLowerCase() === colorNow);
     if (twin) {
       const box = $('#w-dup');
       box.innerHTML = `<p><strong>Already on your wishlist:</strong> “${esc(twin.name)}”${twin.brand ? ` from ${esc(twin.brand)}` : ''}${twin.price ? `, ${esc(twin.price)}` : ''}. Save another one anyway?</p>
